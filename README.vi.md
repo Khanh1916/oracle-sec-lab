@@ -38,7 +38,7 @@ Dự án mô phỏng một cổng thông tin sinh viên sát thực tế (**FPT 
 
 ## Demo
 
-Một cổng thông tin học vụ sát thực tế với ba lỗ hổng chủ đích, có thể khai thác liên hoàn:
+Một cổng thông tin học vụ sát thực tế với bốn lỗ hổng chủ đích (ảnh chụp minh họa thử thách 1–3):
 
 | Bảng điều khiển sinh viên | Thử thách 1 — SQL injection kiểu UNION trên Oracle |
 |:---:|:---:|
@@ -153,7 +153,7 @@ Mặc định lab dùng giá trị flag cố định. Để mỗi bản có flag
 ```bash
 RANDOMIZE_FLAGS=1 docker compose up -d
 ```
-Flag được sinh một lần và lưu trong cơ sở dữ liệu nên ổn định suốt sự kiện; cơ chế khai thác của cả ba thử thách hoàn toàn không đổi, chỉ giá trị flag thay đổi.
+Flag được sinh một lần và lưu trong cơ sở dữ liệu nên ổn định suốt sự kiện; cơ chế khai thác của cả bốn thử thách hoàn toàn không đổi, chỉ giá trị flag thay đổi.
 
 ---
 
@@ -171,7 +171,7 @@ python3 tools/exploit_flag3_local.py --target-host 127.0.0.1 --target-port 80
 python3 tools/decode_helper.py --assemble
 ```
 
-Kho mã còn có bài kiểm thử đầu-cuối ([tests/e2e_challenges.py](tests/e2e_challenges.py)) tự dựng toàn bộ stack và khai thác cả ba thử thách; CI chạy bài này tự động để bảo đảm các thử thách luôn có thể giải được.
+Kho mã còn có bài kiểm thử đầu-cuối ([tests/e2e_challenges.py](tests/e2e_challenges.py)) tự dựng toàn bộ stack và khai thác cả bốn thử thách; CI chạy bài này tự động để bảo đảm các thử thách luôn có thể giải được.
 
 ---
 
