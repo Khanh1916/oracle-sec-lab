@@ -9,9 +9,10 @@
  *
  * Behaviour:
  *   - Off by default. Nothing happens unless RANDOMIZE_FLAGS=1 (or true).
- *   - On first activation it generates three flags, rewrites the Challenge 1
+ *   - On first activation it generates four flags, rewrites the Challenge 1
  *     fragments in the database (hex / reversed / base64, exactly as seeded),
  *     stores the Challenge 2 flag and the Challenge 3 halves in CONFIG_STORE,
+ *     updates the Challenge 4 row in PLSQL_VAULT,
  *     and rewrites the baseline partner manifest's flag_part.
  *   - Generation runs once; the values persist in the database (and therefore
  *     survive restarts and container recreation while the volume lives).

@@ -1,7 +1,7 @@
 # =============================================================
 # End-to-end challenge test.
 # Boots the full Docker Compose stack (Oracle + web) and verifies
-# that all three intended vulnerabilities are still solvable.
+# that all four intended vulnerabilities are still solvable.
 # Builds the web image from the current commit so pull requests test
 # the code under review, not the last published image.
 # =============================================================

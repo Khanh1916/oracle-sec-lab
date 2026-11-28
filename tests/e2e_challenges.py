@@ -2,7 +2,7 @@
 """
 End-to-end challenge test for OracleSecLab (LAB / CI ONLY).
 
-Drives all three intended vulnerabilities through the real HTTP endpoints of a
+Drives all four intended vulnerabilities through the real HTTP endpoints of a
 running stack (Docker Compose) and asserts each one still yields a well-formed
 DBS401{...} flag. It never hard-codes flag values, so it keeps passing when the
 flags are generated per-instance.
@@ -10,6 +10,7 @@ flags are generated per-instance.
   Challenge 1  Oracle UNION SQL injection in search.php  -> assemble 3 fragments
   Challenge 2  negative-quantity logic flaw in store.php -> unlock flag item
   Challenge 3  broken access control + manifest poisoning -> admin update flag
+  Challenge 4  PL/SQL injection via course_lookup.php    -> flag from PLSQL_VAULT
 
 Usage (defaults target a local `docker compose up` stack):
   python tests/e2e_challenges.py
