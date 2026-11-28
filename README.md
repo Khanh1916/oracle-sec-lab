@@ -12,7 +12,7 @@
   <a href="https://github.com/Khanh1916/oracle-sec-lab/pkgs/container/oracle-sec-lab-web"><img src="https://img.shields.io/badge/GHCR-oracle--sec--lab--web-181717?style=for-the-badge&logo=github&logoColor=white" alt="GHCR package" /></a>
   <a href="https://github.com/Khanh1916/oracle-sec-lab/actions/workflows/docker-publish.yml"><img src="https://img.shields.io/github/actions/workflow/status/Khanh1916/oracle-sec-lab/docker-publish.yml?branch=master&style=for-the-badge&logo=githubactions&logoColor=white&label=Image%20Build" alt="Image build status" /></a>
   <a href="#vulnerability--ctf-challenge-matrix"><img src="https://img.shields.io/badge/OWASP-Top_10_2021-00599C?style=for-the-badge&logo=owasp&logoColor=white" alt="OWASP Top 10" /></a>
-  <a href="#vulnerability--ctf-challenge-matrix"><img src="https://img.shields.io/badge/Vulnerabilities-SQLi_%7C_Logic_%7C_Supply_Chain-blueviolet?style=for-the-badge" alt="Vulnerabilities" /></a>
+  <a href="#vulnerability--ctf-challenge-matrix"><img src="https://img.shields.io/badge/Vulnerabilities-SQLi_%7C_Logic_%7C_Supply_Chain_%7C_PL%2FSQL-blueviolet?style=for-the-badge" alt="Vulnerabilities" /></a>
   <a href="#license--attribution"><img src="https://img.shields.io/badge/License-MIT-success?style=for-the-badge" alt="License MIT" /></a>
 </p>
 
@@ -29,13 +29,13 @@
 
 While many popular vulnerable web applications (like DVWA, WebGoat, or Juice Shop) focus on MySQL, PostgreSQL, or SQLite, **Oracle Database** has unique architectural characteristics, SQL dialect specifics (`DUAL`, `ROWNUM`, `FETCH FIRST`, `USER_TABLES`, `SYS_CONTEXT`), and distinct security challenges. 
 
-This project simulates a realistic university portal (**FPT Student Portal**), featuring complete academic workflows alongside three intentional, deeply layered vulnerabilities.
+This project simulates a realistic university portal (**FPT Student Portal**), featuring complete academic workflows alongside four intentional, deeply layered vulnerabilities.
 
 ---
 
 ## Demo
 
-A realistic academic portal with three intentional, chained vulnerabilities:
+A realistic academic portal with four intentional vulnerabilities (the screenshots cover challenges 1–3):
 
 | Student dashboard | Challenge 1 — Oracle UNION SQL injection |
 |:---:|:---:|
@@ -157,7 +157,7 @@ oracle-sec-lab/
 ├── docker-compose.yml          # One-command lab: Oracle 23c Free + web app
 ├── setup.sh                    # Automated VM installation & deployment script
 ├── tests/
-│   └── e2e_challenges.py       # End-to-end test: all 3 challenges stay solvable
+│   └── e2e_challenges.py       # End-to-end test: all 4 challenges stay solvable
 ├── CONTRIBUTING.md             # How to contribute (keep the vulns intentional)
 ├── SECURITY.md                 # Security policy (the vulns are by design)
 ├── LICENSE                     # MIT License terms and copyright

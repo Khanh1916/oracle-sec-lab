@@ -9,7 +9,8 @@ The challenge weaknesses in the main application are **intentional**. Do not
 "harden" them in a pull request — that breaks the exercises.
 
 - Keep the vulnerable behaviour in `search.php`, `store.php`,
-  `partner_config.php`, and `admin.php`.
+  `partner_config.php`, `admin.php`, `course_lookup.php`, and the
+  `FN_COURSE_LOOKUP` function in `database/schema.sql`.
 - Secure, remediated versions live in [`secure_versions/`](secure_versions/).
   If you want to show a fix, add or improve a file there, don't patch the main
   app.
@@ -33,7 +34,7 @@ Portal: http://localhost:8080/dbs401-oracle-app — see
 
 ## Running the tests
 
-The end-to-end test boots the stack and exploits all three challenges, asserting
+The end-to-end test boots the stack and exploits all four challenges, asserting
 each still yields a flag:
 
 ```bash

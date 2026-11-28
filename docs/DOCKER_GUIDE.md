@@ -16,7 +16,7 @@ No manual Oracle XE, Instant Client, or OCI8 installation required.
 | `oracle` | `gvenzl/oracle-free:23-slim` | Oracle Database 23c Free. Auto-creates the `dbs401_user` schema in `FREEPDB1`. |
 | `web` | `ghcr.io/khanh1916/oracle-sec-lab-web` (prebuilt by CI) or `docker/Dockerfile` | PHP 8.3 + Apache + OCI8. Serves the portal on `:80` **and** the baseline partner manifest on `:8081`. |
 
-**Nothing about the challenges changes.** The three vulnerabilities, all flags,
+**Nothing about the challenges changes.** The four vulnerabilities, all flags,
 the fragmented encodings, decoy tables, and pre-seeded accounts are identical to
 the VM setup. Docker is just a different way to run the exact same code:
 
@@ -106,14 +106,15 @@ RANDOMIZE_FLAGS=1 docker compose up -d
 ```
 
 Flags are generated once and persist in the database, so they stay stable across
-restarts and reset only with `docker compose down -v`. All three challenges are
+restarts and reset only with `docker compose down -v`. All four challenges are
 solved exactly the same way; only the flag values change. See
 [`k8s/README.md`](../k8s/README.md#unique-flags-per-team) for the per-team CTF use case.
 
 ## Solving the challenges under Docker
 
-- **Challenge 1 (SQL Injection)** and **Challenge 2 (Negative Quantity)** need
-  no special handling — attack `http://localhost:8080/dbs401-oracle-app/...`.
+- **Challenge 1 (SQL Injection)**, **Challenge 2 (Negative Quantity)** and
+  **Challenge 4 (PL/SQL Injection)** need no special handling — attack
+  `http://localhost:8080/dbs401-oracle-app/...`.
 
 - **Challenge 3 (Supply Chain)** works the same way. The admin "check for
   updates" fetches `update_url` from `CONFIG_STORE` (default
