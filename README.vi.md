@@ -196,6 +196,7 @@ Mỗi điểm vào có lỗ hổng đều có một bản cài đặt đã đư�
 * [Hướng dẫn triển khai](docs/DEPLOYMENT_GUIDE.md) – Hướng dẫn cài đặt Oracle XE và OCI8 trên Ubuntu từng bước.
 * [Hướng dẫn giải thử thách](docs/ANSWER_KEY.md) – Lời giải đầy đủ, payload SQL và giải thích các mồi nhử.
 * [Cheatsheet SQLi Oracle](docs/ORACLE_PAYLOAD_CHEATSHEET.md) – Tổng hợp kỹ thuật injection đặc thù Oracle.
+* [Writeup giải từng bước](https://khanh1916.github.io/notes/2026/10/20/oracle-sec-lab-walkthrough.html) ⚠️ **lộ đáp án** – walkthrough black-box cả bốn thử thách trên blog đồng hành (hãy tự thử trước).
 
 ---
 

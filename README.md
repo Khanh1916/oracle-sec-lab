@@ -361,6 +361,7 @@ For in-depth architectural and exploitation details, consult the `docs/` directo
 * [Deployment Guide](docs/DEPLOYMENT_GUIDE.md) – Complete step-by-step installation instructions for Oracle XE and OCI8 on Ubuntu.
 * [Challenge Solution Guide](docs/ANSWER_KEY.md) – Complete walkthroughs, SQL payloads, and decoy explanations.
 * [Oracle SQLi Cheatsheet](docs/ORACLE_PAYLOAD_CHEATSHEET.md) – Reference sheet for Oracle-specific injection techniques.
+* [Step-by-step Writeup](https://khanh1916.github.io/notes/2026/10/20/oracle-sec-lab-walkthrough.html) ⚠️ **spoilers** – a black-box walkthrough of all four challenges on the companion blog (try them yourself first).
 
 ---
 
