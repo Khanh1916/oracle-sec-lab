@@ -36,6 +36,26 @@ Dự án mô phỏng một cổng thông tin sinh viên sát thực tế (**FPT 
 
 ---
 
+## Cách chơi
+
+Có hai vai trò, và chúng bắt đầu ở hai nơi khác nhau:
+
+* **Người chơi / sinh viên — bạn tấn công portal đang chạy, *không* clone repo này.**
+  Hỏi người dựng lab để lấy URL, mở `/dbs401-oracle-app` và đăng nhập bằng tài khoản
+  sinh viên (ví dụ `student1` / `Student@123`). Mọi thứ cần thiết đều truy cập được
+  qua ứng dụng web bằng HTTP — giải bốn thử thách trong
+  [ma trận thử thách](#ma-trận-lỗ-hổng--thử-thách-ctf) và lấy flag dạng `DBS401{...}`.
+  Lưu ý: repo có kèm đáp án và mã nguồn đã vá, nên clone về sẽ lộ lời giải — hãy chỉ
+  dùng URL.
+* **Người tổ chức / giảng viên — bạn triển khai lab và chỉ phát URL cho người chơi.**
+  Làm theo [Bắt đầu nhanh & Cài đặt](#bắt-đầu-nhanh--cài-đặt) để dựng một instance.
+  Chạy với `RANDOMIZE_FLAGS=1` để mỗi instance có flag khác nhau; với sự kiện nhiều
+  đội, cấp cho mỗi đội một bản cô lập (mỗi đội một Docker host, hoặc mỗi đội một
+  namespace Kubernetes). Flag đầy đủ và lời giải từng bước nằm trong
+  [`docs/ANSWER_KEY.md`](docs/ANSWER_KEY.md) — giữ riêng cho bạn.
+
+---
+
 ## Demo
 
 Một cổng thông tin học vụ sát thực tế với bốn lỗ hổng chủ đích (ảnh chụp minh họa thử thách 1–3):

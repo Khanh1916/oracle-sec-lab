@@ -33,6 +33,26 @@ This project simulates a realistic university portal (**FPT Student Portal**), f
 
 ---
 
+## How to Play
+
+There are two roles, and they start in different places:
+
+* **Players / students — you attack the running portal, you do *not* clone this repo.**
+  Ask whoever runs the lab for its URL, open `/dbs401-oracle-app`, and sign in with a
+  student account (e.g. `student1` / `Student@123`). Everything you need is reachable
+  through the web app over HTTP — work the four challenges in the
+  [challenge matrix](#vulnerability--ctf-challenge-matrix) and capture flags of the
+  form `DBS401{...}`. Note: the repository ships with an answer key and patched
+  sources, so cloning it would spoil the challenges — stick to the URL.
+* **Hosts / instructors — you deploy the lab and hand players only the URL.**
+  Follow [Quick Start & Installation](#quick-start--installation) to stand up an
+  instance. Run it with `RANDOMIZE_FLAGS=1` so every instance gets different flags,
+  and for multi-team events give each team an isolated copy (one Docker host each, or
+  one Kubernetes namespace each). Full flags and step-by-step solutions are in
+  [`docs/ANSWER_KEY.md`](docs/ANSWER_KEY.md) — keep that for yourself.
+
+---
+
 ## Demo
 
 A realistic academic portal with four intentional vulnerabilities (the screenshots cover challenges 1–3):
