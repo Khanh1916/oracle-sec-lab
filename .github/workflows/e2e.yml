@@ -4,21 +4,24 @@
 # that all four intended vulnerabilities are still solvable.
 # Builds the web image from the current commit so pull requests test
 # the code under review, not the last published image.
+# Pushes to master and tags run it through docker-publish.yml, which
+# only publishes the image when this passes.
 # =============================================================
 name: E2E challenges
 
 on:
-  push:
+  pull_request:
     branches: [master]
-    paths-ignore: &docs
+    paths-ignore:
       - '**.md'
       - 'docs/**'
       - '.github/ISSUE_TEMPLATE/**'
       - 'LICENSE'
-  pull_request:
-    branches: [master]
-    paths-ignore: *docs
   workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
 
 concurrency:
   group: e2e-${{ github.ref }}
@@ -28,12 +31,20 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # RANDOMIZE_FLAGS=1 exercises the per-instance flag path: the test
+      # decodes flags dynamically, so it must pass with generated values too.
+      RANDOMIZE_FLAGS: "1"
+      TARGET_BASE: http://localhost:8080/dbs401-oracle-app
+      PARTNER_BASE: http://localhost:8081
+      ATTACKER_HOST: host.docker.internal
+      ATTACKER_PORT: "9000"
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -41,19 +52,18 @@ jobs:
         run: pip install "requests>=2.31,<3"
 
       - name: Build and start the stack
-        # RANDOMIZE_FLAGS=1 exercises the per-instance flag path: the test
-        # decodes flags dynamically, so it must pass with generated values too.
-        env:
-          RANDOMIZE_FLAGS: "1"
         run: docker compose up -d --build --wait --wait-timeout 720
 
-      - name: Run end-to-end challenge test
-        env:
-          TARGET_BASE: http://localhost:8080/dbs401-oracle-app
-          PARTNER_BASE: http://localhost:8081
-          ATTACKER_HOST: host.docker.internal
-          ATTACKER_PORT: "9000"
-        run: python tests/e2e_challenges.py
+      - name: Run end-to-end tests
+        run: |
+          python tests/e2e_challenges.py
+          python tests/e2e_portal.py
+
+      - name: Reset the database and solve the challenges again
+        run: |
+          bash tests/reset_db.sh
+          docker compose restart web
+          python tests/e2e_challenges.py
 
       - name: Dump container logs on failure
         if: failure()

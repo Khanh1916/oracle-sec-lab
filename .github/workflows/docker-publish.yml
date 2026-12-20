@@ -5,7 +5,10 @@
 # - push to master  -> :latest + :sha-<short>
 # - tag v1.2.3      -> :1.2.3 + :1.2 + :sha-<short>
 # - pull request    -> build only (no push), to validate the Dockerfile
+#                      (e2e.yml runs separately on pull requests)
 # - manual          -> "Run workflow" button (workflow_dispatch)
+#
+# Nothing is published unless the end-to-end tests pass first.
 #
 # The Oracle database image is NOT built here; it comes from
 # gvenzl/oracle-free upstream.
@@ -25,7 +28,16 @@ env:
   IMAGE_NAME: ghcr.io/khanh1916/oracle-sec-lab-web   # GHCR names must be lowercase
 
 jobs:
+  e2e:
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/e2e.yml
+
   build-and-push:
+    needs: e2e
+    # On pull requests e2e is skipped here, which would also skip this job.
+    if: ${{ !cancelled() && (needs.e2e.result == 'success' || github.event_name == 'pull_request') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -33,14 +45,14 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Log in to GHCR
         if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -48,7 +60,7 @@ jobs:
 
       - name: Compute tags and labels
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.IMAGE_NAME }}
           tags: |
@@ -58,10 +70,10 @@ jobs:
             type=sha
           labels: |
             org.opencontainers.image.title=oracle-sec-lab-web
-            org.opencontainers.image.description=OracleSecLab vulnerable web portal (PHP 8.1 + Apache + OCI8). Educational use in isolated labs only.
+            org.opencontainers.image.description=OracleSecLab vulnerable web portal (PHP 8.3 + Apache + OCI8). Educational use in isolated labs only.
 
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/Dockerfile
