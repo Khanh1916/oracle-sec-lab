@@ -83,7 +83,7 @@ Một cổng thông tin học vụ sát thực tế với bốn lỗ hổng ch�
 | **Chuẩn bảo mật** | OWASP Top 10 (A01: BAC, A03: Injection, A06: Supply Chain) | Chuỗi tấn công sát thực tế và các bản vá an toàn |
 | **Đóng gói** | Docker & Docker Compose | Lab một lệnh, đa nền tảng (không cần cài Oracle thủ công) |
 | **Điều phối** | Kubernetes (tùy chọn) | Triển khai đa phiên: mỗi sinh viên/đội một bản độc lập cho sự kiện CTF |
-| **CI/CD** | GitHub Actions + GHCR | Dựng image web mỗi lần push và xuất bản `ghcr.io/khanh1916/oracle-sec-lab-web` |
+| **CI/CD** | GitHub Actions + GHCR | Chạy kiểm thử E2E mỗi lần push, sau đó dựng và xuất bản image `ghcr.io/khanh1916/oracle-sec-lab-web` |
 
 ---
 
@@ -240,4 +240,4 @@ Mỗi điểm vào có lỗ hổng đều có một bản cài đặt đã đư�
 
 Dự án được cấp phép theo **Giấy phép MIT** – xem tệp [LICENSE](LICENSE) để biết chi tiết.
 
-Bản quyền (c) 2024-2026 **Cao Thanh Lam**, **Nguyen Huu Phuc**, **Nguyen Cong Tien**, **Nguyen Hai Anh**. Phát hành cho mục đích giáo dục bảo mật cơ sở dữ liệu và nghiên cứu tấn công/phòng thủ.
+Bản quyền (c) 2026 **Cao Thanh Lam**, **Nguyen Huu Phuc**, **Nguyen Cong Tien**, **Nguyen Hai Anh**. Phát hành cho mục đích giáo dục bảo mật cơ sở dữ liệu và nghiên cứu tấn công/phòng thủ.

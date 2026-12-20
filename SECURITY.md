@@ -12,6 +12,8 @@ defects.
 - The negative-quantity business-logic flaw in `store.php` (Challenge 2)
 - The broken access control and update-manifest poisoning in
   `partner_config.php` / `admin.php` (Challenge 3)
+- The PL/SQL injection in `FN_COURSE_LOOKUP`, reached through
+  `course_lookup.php` (Challenge 4)
 - Any weak credential, missing authorization, verbose error, decoy, or
   injectable query that is part of a challenge or walkthrough
   (see [`docs/ANSWER_KEY.md`](docs/ANSWER_KEY.md))

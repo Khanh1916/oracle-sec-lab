@@ -80,7 +80,7 @@ A realistic academic portal with four intentional vulnerabilities (the screensho
 | **Security Standards** | OWASP Top 10 (A01: BAC, A03: Injection, A06: Supply Chain) | Realistic enterprise attack chains and secure remediations |
 | **Containerization** | Docker & Docker Compose | One-command, cross-platform lab (no manual Oracle install) |
 | **Orchestration** | Kubernetes (optional) | Multi-tenant deployment: one isolated instance per student/team for CTF events |
-| **CI/CD** | GitHub Actions + GHCR | Builds the web image on every push and publishes `ghcr.io/khanh1916/oracle-sec-lab-web` |
+| **CI/CD** | GitHub Actions + GHCR | Runs the E2E tests on every push, then builds and publishes `ghcr.io/khanh1916/oracle-sec-lab-web` |
 
 ---
 
@@ -109,7 +109,8 @@ Full tree:
 ```
 oracle-sec-lab/
 ├── .github/workflows/
-│   └── docker-publish.yml      # CI: build web image & publish to GHCR
+│   ├── docker-publish.yml      # CI: run E2E, then build & publish the image to GHCR
+│   └── e2e.yml                 # CI: end-to-end tests against the full stack
 ├── config.php                  # Database connection (OCI8) & global configuration
 ├── index.php                   # Portal landing & role redirection
 ├── login.php                   # Authentication (bcrypt, session management)
@@ -125,6 +126,8 @@ oracle-sec-lab/
 ├── course_lookup.php           # [VULN 4] Oracle PL/SQL Injection (EXECUTE IMMEDIATE)
 ├── profile.php                 # Full profile: details, edit contact & change password
 ├── notifications.php           # Notification Center (read/unread announcements)
+├── handbook.php                # Student handbook (regulations, policies, lab usage)
+├── support.php                 # Help & support contacts
 ├── store.php                   # [VULN 2] Business Logic Flaw (Negative Quantity)
 ├── transcript.php              # Official academic transcript record viewer
 ├── audit.php                   # Comprehensive security audit trail & event logger
@@ -141,7 +144,10 @@ oracle-sec-lab/
 │   ├── schema.sql              # Oracle DDL schema definition
 │   ├── seed.sql                # Seed data, courses, enrollments & fragmented flags
 │   ├── fix_refs.sql            # Audit log foreign key alignment helper
-│   └── init_passwords.php      # Password hash generator (bcrypt cost 12)
+│   ├── init_passwords.php      # Password hash generator (bcrypt cost 12)
+│   ├── create_oracle_user.sql  # Creates the lab database user (run as SYSDBA)
+│   ├── reset_db.sql            # Empties every table & restarts identities (then reseed)
+│   └── apply_dynamic_flags.php # Per-instance flag generator (RANDOMIZE_FLAGS=1)
 ├── secure_versions/
 │   ├── search_secure.php       # Patched Vuln 1 (Bind variables & character whitelist)
 │   ├── store_secure.php        # Patched Vuln 2 (Server-side positive quantity validation)
@@ -179,7 +185,9 @@ oracle-sec-lab/
 ├── docker-compose.yml          # One-command lab: Oracle 23c Free + web app
 ├── setup.sh                    # Automated VM installation & deployment script
 ├── tests/
-│   └── e2e_challenges.py       # End-to-end test: all 4 challenges stay solvable
+│   ├── e2e_challenges.py       # End-to-end test: all 4 challenges stay solvable
+│   ├── e2e_portal.py           # Regression test for the ordinary portal pages
+│   └── reset_db.sh             # Checks reset_db.sql (wipes & reseeds the lab)
 ├── CONTRIBUTING.md             # How to contribute (keep the vulns intentional)
 ├── SECURITY.md                 # Security policy (the vulns are by design)
 ├── LICENSE                     # MIT License terms and copyright
@@ -411,4 +419,4 @@ For in-depth architectural and exploitation details, consult the `docs/` directo
 
 This project is licensed under the **MIT License** – see the [LICENSE](LICENSE) file for complete details.
 
-Copyright (c) 2024-2026 **Cao Thanh Lam**, **Nguyen Huu Phuc**, **Nguyen Cong Tien**, **Nguyen Hai Anh**. Released for database security education and offensive/defensive research.
+Copyright (c) 2026 **Cao Thanh Lam**, **Nguyen Huu Phuc**, **Nguyen Cong Tien**, **Nguyen Hai Anh**. Released for database security education and offensive/defensive research.
