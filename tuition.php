@@ -1,9 +1,6 @@
 <?php
 require_once __DIR__ . '/config.php';
-if (empty($_SESSION['user_id'])) {
-    header('Location: ' . APP_BASE . '/login.php');
-    exit;
-}
+requireLogin();
 
 $conn     = getDbConnection();
 $userId   = $_SESSION['user_id'];
@@ -16,9 +13,7 @@ $totalCredits = 0;
 $feePerCredit = 1150000; // 1,150,000 VND per credit
 
 if ($role === 'student') {
-    $stmt = oci_parse($conn, "SELECT student_id, full_name, email, major, credits FROM STUDENTS WHERE user_id = " . $userId);
-    oci_execute($stmt);
-    $student = oci_fetch_assoc($stmt);
+    $student = getStudentByUserId($conn, (int)$userId);
 
     if ($student) {
         $sid = (int)$student['STUDENT_ID'];
@@ -44,15 +39,10 @@ if ($role === 'student') {
 $totalTuition = $totalCredits * $feePerCredit;
 $invoiceRef   = $student ? sprintf("INV-2024-S1-%04d", (int)$student['STUDENT_ID']) : 'INV-2024-S1-0001';
 $paymentStatus = t('tu.status_paid');
+
+$pageTitle = t('tu.title');
+include __DIR__ . '/inc_head.php';
 ?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($GLOBALS['PORTAL_LANG']) ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/svg+xml" href="<?= APP_BASE ?>/favicon.svg">
-    <title><?= t('tu.title') ?> – FPT Student Portal</title>
-    <link rel="stylesheet" href="<?= APP_BASE ?>/style.css">
     <style>
         .invoice-card { border-left: 4px solid var(--primary); }
         .summary-box { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }

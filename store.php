@@ -1,7 +1,7 @@
 <?php
 
 require_once __DIR__ . '/config.php';
-if (empty($_SESSION['user_id'])) { header('Location:'.APP_BASE.'/login.php'); exit; } 
+requireLogin();
 
 $conn   = getDbConnection();
 $userId = $_SESSION['user_id']; 
@@ -49,15 +49,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buy'])) {
         $msgType = 'danger';
     }
 }
+
+$pageTitle = t('st.title');
+include __DIR__ . '/inc_head.php';
 ?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($GLOBALS['PORTAL_LANG']) ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/svg+xml" href="<?= APP_BASE ?>/favicon.svg">
-    <title><?= t('st.title') ?> – FPT Student Portal</title>
-    <link rel="stylesheet" href="<?= APP_BASE ?>/style.css">
 </head>
 <body>
 <?php include __DIR__ . '/inc_navbar.php'; ?>

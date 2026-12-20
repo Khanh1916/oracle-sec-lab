@@ -97,8 +97,8 @@ them. For a quick mental model, the root files group by role as follows.
 | **Entry & auth** | `index.php` · `login.php` · `logout.php` · `dashboard.php` | Landing, role-based redirect, bcrypt login/session, role dashboard |
 | **Student pages** | `profile.php` · `schedule.php` · `exams.php` · `attendance.php` · `courses.php` · `grades.php` · `tuition.php` · `transcript.php` · `notifications.php` · `audit.php` | Everyday portal features (safe, parameterized queries) |
 | **CTF challenge pages** | `search.php` (V1) · `store.php` (V2) · `partner_config.php` + `admin.php` (V3) · `course_lookup.php` (V4) · `secret_check.php` (decoy) | The intentionally-vulnerable endpoints — see the challenge matrix below |
-| **Shared includes & config** | `config.php` · `lang.php` · `inc_navbar.php` · `inc_footer.php` | DB/connection + constants, EN/VI dictionary, sidebar + footer shell (blocked from direct web access) |
-| **Assets & server config** | `style.css` · `favicon.svg` · `.htaccess` | UI stylesheet (+ dark theme), icon, Apache hardening |
+| **Shared includes & config** | `config.php` · `lang.php` · `inc_head.php` · `inc_navbar.php` · `inc_footer.php` | DB/connection + login guard, EN/VI dictionary, page head, sidebar + footer shell (blocked from direct web access) |
+| **Assets & server config** | `style.css` · `assets/fonts/` · `favicon.svg` · `.htaccess` | UI stylesheet (+ dark theme), self-hosted fonts and icons, favicon, Apache hardening |
 
 Everything else is non-web tooling kept out of the document root by
 `.htaccess`: `database/` (DDL, seed, provisioning), `secure_versions/`
@@ -131,10 +131,12 @@ oracle-sec-lab/
 ├── partner_config.php          # [VULN 3A] Hidden partner configuration (Broken Access Control)
 ├── admin.php                   # [VULN 3B] Admin panel & Supply Chain update trigger
 ├── secret_check.php            # Secret key API (Legacy decoy challenge)
+├── inc_head.php                # Shared document head (title, stylesheet, favicon)
 ├── inc_navbar.php              # Shared navbar: nav + campus, VI/EN switch, dark-mode toggle
 ├── inc_footer.php              # Shared site footer
 ├── lang.php                    # Bilingual (EN/VI) dictionary for the portal shell
 ├── style.css                   # Responsive UI stylesheet (incl. dark theme)
+├── assets/fonts/               # Self-hosted Roboto + Remix Icon (UI works offline)
 ├── database/
 │   ├── schema.sql              # Oracle DDL schema definition
 │   ├── seed.sql                # Seed data, courses, enrollments & fragmented flags

@@ -2,19 +2,11 @@
 // handbook.php – Student Handbook (academic regulations, policies, lab/CTF usage).
 // Cosmetic content page linked from the footer. No challenge logic here.
 require_once __DIR__ . '/config.php';
-if (empty($_SESSION['user_id'])) {
-    header('Location: ' . APP_BASE . '/login.php');
-    exit;
-}
+requireLogin();
+
+$pageTitle = t('hb.title');
+include __DIR__ . '/inc_head.php';
 ?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($GLOBALS['PORTAL_LANG']) ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/svg+xml" href="<?= APP_BASE ?>/favicon.svg">
-    <title><?= t('hb.title') ?> &ndash; FPT Student Portal</title>
-    <link rel="stylesheet" href="<?= APP_BASE ?>/style.css">
     <style>
         .hb-list { margin: 8px 0 0; padding-left: 20px; line-height: 1.95; }
         .hb-list li { margin-bottom: 4px; }

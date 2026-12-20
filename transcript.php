@@ -1,14 +1,14 @@
 <?php
 
 require_once __DIR__ . '/config.php';
-if (empty($_SESSION['user_id'])) { header('Location:'.APP_BASE.'/login.php'); exit; }
+requireLogin();
 
 $ref = trim($_GET['ref'] ?? '');
 $transcriptData = null;
 $errMsg = '';
 
 if ($ref !== '') {
-    if (!preg_match('/^TXN-\d{3}-\d{4}-S\d+$/', $ref)) {
+    if (!preg_match('/^TXN-\d{3}-\d{4}-[SC]\d+$/', $ref)) {
         $errMsg = t('tr.err_format');
     } else {
         $conn = getDbConnection();
@@ -40,15 +40,10 @@ if ($ref !== '') {
         }
     }
 }
+
+$pageTitle = t('tr.title');
+include __DIR__ . '/inc_head.php';
 ?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($GLOBALS['PORTAL_LANG']) ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/svg+xml" href="<?= APP_BASE ?>/favicon.svg">
-    <title><?= t('tr.title') ?> – FPT Student Portal</title>
-    <link rel="stylesheet" href="<?= APP_BASE ?>/style.css">
 </head>
 <body>
 <?php include __DIR__ . '/inc_navbar.php'; ?>
@@ -94,6 +89,7 @@ if ($ref !== '') {
             <summary><i class="ri-information-line"></i> <?= t('tr.fmt_title') ?></summary>
             <p>Format: <code>TXN-{ID:3digits}-{Year}-S{Semester}</code></p>
             <p>Example: <code>TXN-001-2024-S1</code></p>
+            <p>Self-enrolled courses: <code>TXN-{ID:3digits}-{Year}-C{CourseID}</code></p>
         </details>
     </div>
 </div>

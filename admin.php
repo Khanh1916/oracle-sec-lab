@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/config.php';
-if (empty($_SESSION['user_id'])) { header('Location:'.APP_BASE.'/login.php'); exit; }
+requireLogin();
 if ($_SESSION['role'] !== 'admin') { http_response_code(403); echo '<h2>403 Forbidden</h2>'; exit; }
 
 $conn    = getDbConnection();
@@ -135,15 +135,10 @@ $stmt = oci_parse($conn, $sql);
 oci_execute($stmt);
 $users = [];
 while ($r = oci_fetch_assoc($stmt)) $users[] = $r;
+
+$pageTitle = t('ad.title');
+include __DIR__ . '/inc_head.php';
 ?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($GLOBALS['PORTAL_LANG']) ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/svg+xml" href="<?= APP_BASE ?>/favicon.svg">
-    <title><?= t('ad.title') ?> – FPT Student Portal</title>
-    <link rel="stylesheet" href="<?= APP_BASE ?>/style.css">
 </head>
 <body>
 <?php include __DIR__ . '/inc_navbar.php'; ?>

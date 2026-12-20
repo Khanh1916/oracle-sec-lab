@@ -22,7 +22,7 @@ $errMsg         = '';
 $currentUserId  = $_SESSION['user_id'];
 
 if ($ref !== '') {
-    if (!preg_match('/^TXN-\d{3}-\d{4}-S\d+$/', $ref)) {
+    if (!preg_match('/^TXN-\d{3}-\d{4}-[SC]\d+$/', $ref)) {
         $errMsg = 'Invalid transcript reference format.';
     } else {
         $conn = getDbConnection();

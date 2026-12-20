@@ -1,9 +1,7 @@
 <?php
 
 require_once __DIR__ . '/config.php';
-if (empty($_SESSION['user_id'])) {
-    header('Location: ' . APP_BASE . '/login.php'); exit;
-}
+requireLogin();
 
 $code     = '';
 $info     = null;
@@ -34,15 +32,10 @@ if (isset($_GET['code'])) {
         json_encode(['code' => substr($code, 0, 100)])
     );
 }
+
+$pageTitle = t('cl.title');
+include __DIR__ . '/inc_head.php';
 ?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($GLOBALS['PORTAL_LANG']) ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/svg+xml" href="<?= APP_BASE ?>/favicon.svg">
-    <title><?= t('cl.title') ?> – FPT Student Portal</title>
-    <link rel="stylesheet" href="<?= APP_BASE ?>/style.css">
 </head>
 <body>
 <?php include __DIR__ . '/inc_navbar.php'; ?>

@@ -23,10 +23,7 @@ try {
     $navUnread = countUnreadNotifications($navConn, $navUserId, $role);
     $navNotifs = getUserNotifications($navConn, $navUserId, $role, 4);
     if ($role === 'student') {
-        $cq = oci_parse($navConn, "SELECT campus, full_name, student_id FROM STUDENTS WHERE user_id = :b_uid");
-        oci_bind_by_name($cq, ':b_uid', $navUserId);
-        oci_execute($cq);
-        if ($cr = oci_fetch_assoc($cq)) {
+        if ($cr = getStudentByUserId($navConn, $navUserId)) {
             $code = trim((string)($cr['CAMPUS'] ?? ''));
             if (isset($campuses[$code])) { $campusCode = $code; }
             if (!empty($cr['FULL_NAME'])) { $displayName = $cr['FULL_NAME']; }

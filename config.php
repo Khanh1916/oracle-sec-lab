@@ -28,12 +28,14 @@ define('SESSION_NAME',     'DBS401_SESSION');
 define('SESSION_LIFETIME', 3600);
 
 /**
- * Get Oracle DB connection (singleton pattern)
+ * Get Oracle DB connection (singleton per request).
+ * oci_pconnect keeps the session open in the Apache worker between requests, so
+ * most page loads skip the Oracle login. docker/apache-app.conf caps the workers.
  */
 function getDbConnection(): mixed {
     static $conn = null;
     if ($conn === null) {
-        $conn = oci_connect(DB_USER, DB_PASS, DB_TNS, DB_CHARSET);
+        $conn = oci_pconnect(DB_USER, DB_PASS, DB_TNS, DB_CHARSET);
         if (!$conn) {
             $e = oci_error();
             error_log('[DBS401] DB connection failed: ' . $e['message']);
@@ -45,6 +47,31 @@ function getDbConnection(): mixed {
         }
     }
     return $conn;
+}
+
+/**
+ * Redirect anonymous visitors to the login page.
+ */
+function requireLogin(): void {
+    if (empty($_SESSION['user_id'])) {
+        header('Location: ' . APP_BASE . '/login.php');
+        exit;
+    }
+}
+
+/**
+ * STUDENTS row of a login, or null. Cached for the request because both the page
+ * and the navbar need it. Credits can go stale here: store.php reads its own.
+ */
+function getStudentByUserId($conn, int $userId): ?array {
+    static $cache = [];
+    if (!array_key_exists($userId, $cache)) {
+        $stmt = oci_parse($conn, "SELECT * FROM STUDENTS WHERE user_id = :b_uid");
+        oci_bind_by_name($stmt, ':b_uid', $userId);
+        oci_execute($stmt);
+        $cache[$userId] = oci_fetch_assoc($stmt) ?: null;
+    }
+    return $cache[$userId];
 }
 
 /**

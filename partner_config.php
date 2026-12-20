@@ -14,10 +14,7 @@
 
 require_once __DIR__ . '/config.php';
 
-if (empty($_SESSION['user_id'])) {
-    header('Location: ' . APP_BASE . '/login.php');
-    exit;
-}
+requireLogin();
 
 $conn = getDbConnection();
 $msg = '';
@@ -78,15 +75,10 @@ $q = oci_parse($conn, "SELECT config_value FROM CONFIG_STORE WHERE config_key = 
 oci_execute($q);
 $row = oci_fetch_assoc($q);
 $currentUrl = $row['CONFIG_VALUE'] ?? DEFAULT_UPDATE_URL;
+
+$pageTitle = t('pc.title');
+include __DIR__ . '/inc_head.php';
 ?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($GLOBALS['PORTAL_LANG']) ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/svg+xml" href="<?= APP_BASE ?>/favicon.svg">
-    <title><?= t('pc.title') ?> – FPT Student Portal</title>
-    <link rel="stylesheet" href="<?= APP_BASE ?>/style.css">
 </head>
 <body>
 <?php include __DIR__ . '/inc_navbar.php'; ?>

@@ -2,9 +2,7 @@
 
 
 require_once __DIR__ . '/config.php';
-if (empty($_SESSION['user_id'])) {
-    header('Location: ' . APP_BASE . '/login.php'); exit;
-}
+requireLogin();
 
 $role   = $_SESSION['role'];
 $conn   = getDbConnection();
@@ -22,8 +20,9 @@ if ($logId > 0) {
     $logEntry = oci_fetch_assoc($stmt);
     if (!$logEntry) {
         $errMsg = t('au.err_notfound');
-    } elseif ($logEntry['LOG_USER_ID'] !== $_SESSION['user_id'] && $_SESSION['role'] !== 'admin') {
-        // SECURE: Ownership check - only admin or owner can view
+    } elseif ((int)$logEntry['LOG_USER_ID'] !== (int)$_SESSION['user_id'] && $_SESSION['role'] !== 'admin') {
+        // SECURE: Ownership check - only admin or owner can view.
+        // OCI8 returns NUMBER columns as strings, hence the casts; a NULL owner casts to 0, never a real user.
         http_response_code(403);
         $errMsg = t('au.err_denied');
         $logEntry = null; // Clear data to prevent display
@@ -43,15 +42,10 @@ if ($logId > 0) {
     oci_execute($stmt);
     while ($r = oci_fetch_assoc($stmt)) $allLogs[] = $r;
 }
+
+$pageTitle = t('au.title');
+include __DIR__ . '/inc_head.php';
 ?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($GLOBALS['PORTAL_LANG']) ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/svg+xml" href="<?= APP_BASE ?>/favicon.svg">
-    <title><?= t('au.title') ?> – FPT Student Portal</title>
-    <link rel="stylesheet" href="<?= APP_BASE ?>/style.css">
 </head>
 <body>
 <?php include __DIR__ . '/inc_navbar.php'; ?>

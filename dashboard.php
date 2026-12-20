@@ -1,9 +1,6 @@
 <?php
 require_once __DIR__ . '/config.php';
-if (empty($_SESSION['user_id'])) {
-    header('Location: ' . APP_BASE . '/login.php');
-    exit;
-}
+requireLogin();
 $role     = $_SESSION['role'];
 $username = $_SESSION['username'];
 $userId   = $_SESSION['user_id'];
@@ -13,10 +10,7 @@ $conn = getDbConnection();
 // Fetch student record if role = student
 $studentRow = null;
 if ($role === 'student') {
-    $sql  = "SELECT s.* FROM STUDENTS s JOIN USERS u ON s.user_id = u.user_id WHERE u.user_id = " . $userId;
-    $stmt = oci_parse($conn, $sql);
-    oci_execute($stmt);
-    $studentRow = oci_fetch_assoc($stmt);
+    $studentRow = getStudentByUserId($conn, (int)$userId);
 }
 
 // Fetch enrollments
@@ -45,15 +39,10 @@ if ($role === 'teacher') {
         $teacherCourses[] = $r;
     }
 }
+
+$pageTitle = t('nav.dashboard');
+include __DIR__ . '/inc_head.php';
 ?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($GLOBALS['PORTAL_LANG']) ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/svg+xml" href="<?= APP_BASE ?>/favicon.svg">
-    <title><?= t('nav.dashboard') ?> – FPT Student Portal</title>
-    <link rel="stylesheet" href="<?= APP_BASE ?>/style.css">
     <style>
         .portal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
         .portal-btn {
@@ -391,7 +380,7 @@ if ($role === 'teacher') {
             <h3 style="margin:0;"><i class="ri-megaphone-line"></i> <?= t('db.news_title') ?></h3>
             <a href="<?= APP_BASE ?>/notifications.php" class="btn btn-secondary" style="padding:4px 12px; font-size:0.8rem;"><?= t('db.view_all') ?> &rarr;</a>
         </div>
-        <?php $dashNotifs = getUserNotifications($conn, (int)$userId, $role, 4); ?>
+        <?php $dashNotifs = $navNotifs; // the 4 latest, already loaded by inc_navbar.php ?>
         <?php if (!$dashNotifs): ?>
             <p class="no-results"><?= t('db.no_news') ?></p>
         <?php else: foreach ($dashNotifs as $dn):

@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/config.php';
-if (empty($_SESSION['user_id'])) { header('Location: ' . APP_BASE . '/login.php'); exit; }
+requireLogin();
 
 $conn   = getDbConnection();
 $userId = (int)$_SESSION['user_id'];
@@ -82,15 +82,10 @@ $parts = preg_split('/\s+/', trim($clean));
 $initials = strtoupper(substr($parts[0] ?? 'U', 0, 1) . (count($parts) > 1 ? substr(end($parts), 0, 1) : ''));
 if ($initials === '') { $initials = 'U'; }
 $na = t('p.na');
+
+$pageTitle = t('p.title');
+include __DIR__ . '/inc_head.php';
 ?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($GLOBALS['PORTAL_LANG']) ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/svg+xml" href="<?= APP_BASE ?>/favicon.svg">
-    <title><?= t('p.title') ?> – FPT Student Portal</title>
-    <link rel="stylesheet" href="<?= APP_BASE ?>/style.css">
 </head>
 <body>
 <?php include __DIR__ . '/inc_navbar.php'; ?>

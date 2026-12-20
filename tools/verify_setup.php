@@ -193,7 +193,7 @@ $requiredFiles = [
     'dashboard.php', 'courses.php', 'schedule.php', 'grades.php', 'tuition.php',
     'search.php', 'store.php', 'partner_config.php',
     'profile.php', 'transcript.php', 'audit.php', 'admin.php',
-    'secret_check.php', 'inc_navbar.php', 'style.css', '.htaccess',
+    'secret_check.php', 'inc_head.php', 'inc_navbar.php', 'inc_footer.php', 'style.css', '.htaccess',
     'database/schema.sql', 'database/seed.sql', 'database/fix_refs.sql', 'database/init_passwords.php',
     'secure_versions/search_secure.php', 'secure_versions/store_secure.php',
     'secure_versions/partner_config_secure.php', 'secure_versions/admin_update_secure.php',

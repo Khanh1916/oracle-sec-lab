@@ -1,9 +1,6 @@
 <?php
 require_once __DIR__ . '/config.php';
-if (empty($_SESSION['user_id'])) {
-    header('Location: ' . APP_BASE . '/login.php');
-    exit;
-}
+requireLogin();
 
 $conn     = getDbConnection();
 $userId   = $_SESSION['user_id'];
@@ -14,9 +11,7 @@ $msgType  = 'info';
 // Get student info if role is student
 $student = null;
 if ($role === 'student') {
-    $stmt = oci_parse($conn, "SELECT student_id, full_name, major, credits FROM STUDENTS WHERE user_id = " . $userId);
-    oci_execute($stmt);
-    $student = oci_fetch_assoc($stmt);
+    $student = getStudentByUserId($conn, (int)$userId);
 }
 
 // Handle Course Registration (Enroll / Drop)
@@ -119,15 +114,10 @@ if ($student) {
         $totalEnrolledCredits += (int)$r['CREDITS'];
     }
 }
+
+$pageTitle = t('co.title');
+include __DIR__ . '/inc_head.php';
 ?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($GLOBALS['PORTAL_LANG']) ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/svg+xml" href="<?= APP_BASE ?>/favicon.svg">
-    <title><?= t('co.title') ?> – FPT Student Portal</title>
-    <link rel="stylesheet" href="<?= APP_BASE ?>/style.css">
 </head>
 <body>
 <?php include __DIR__ . '/inc_navbar.php'; ?>

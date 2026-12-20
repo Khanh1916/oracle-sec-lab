@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/config.php';
-if (empty($_SESSION['user_id'])) { header('Location: ' . APP_BASE . '/login.php'); exit; }
+requireLogin();
 
 $conn     = getDbConnection();
 $userId   = (int)$_SESSION['user_id'];
@@ -34,10 +34,7 @@ $classSummary   = [];   // per-course rollup (teacher / admin view)
 $overall        = ['total' => 0, 'attended' => 0];
 
 if ($role === 'student') {
-    $q = oci_parse($conn, "SELECT student_id, full_name FROM STUDENTS WHERE user_id = :b_uid");
-    oci_bind_by_name($q, ':b_uid', $userId);
-    oci_execute($q);
-    $student = oci_fetch_assoc($q);
+    $student = getStudentByUserId($conn, $userId);
 
     if ($student) {
         $sql = "SELECT a.attendance_id, c.course_code, c.course_name, a.slot, a.status,
@@ -82,15 +79,10 @@ if ($role === 'student') {
 }
 
 $overallPct = $overall['total'] > 0 ? (int)round(100 * $overall['attended'] / $overall['total']) : null;
+
+$pageTitle = t('att.title');
+include __DIR__ . '/inc_head.php';
 ?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($GLOBALS['PORTAL_LANG']) ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/svg+xml" href="<?= APP_BASE ?>/favicon.svg">
-    <title><?= t('att.title') ?> – FPT Student Portal</title>
-    <link rel="stylesheet" href="<?= APP_BASE ?>/style.css">
 </head>
 <body>
 <?php include __DIR__ . '/inc_navbar.php'; ?>

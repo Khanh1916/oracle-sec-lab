@@ -1,9 +1,6 @@
 <?php
 require_once __DIR__ . '/config.php';
-if (empty($_SESSION['user_id'])) {
-    header('Location: ' . APP_BASE . '/login.php');
-    exit;
-}
+requireLogin();
 
 $conn     = getDbConnection();
 $userId   = $_SESSION['user_id'];
@@ -14,9 +11,7 @@ $student = null;
 $enrolledCourses = [];
 
 if ($role === 'student') {
-    $stmt = oci_parse($conn, "SELECT student_id, full_name, major FROM STUDENTS WHERE user_id = " . $userId);
-    oci_execute($stmt);
-    $student = oci_fetch_assoc($stmt);
+    $student = getStudentByUserId($conn, (int)$userId);
 
     if ($student) {
         $sid = (int)$student['STUDENT_ID'];
@@ -64,29 +59,21 @@ foreach ($enrolledCourses as $idx => $course) {
     $day2 = $days[(($cid * 2) + 3) % count($days)];
     $slotNum = (($cid + 1) % 4) + 1;
 
-    $scheduleGrid[$day1][$slotNum] = [
+    $class = [
         'code'    => $course['COURSE_CODE'],
         'name'    => $course['COURSE_NAME'],
         'room'    => $room,
         'teacher' => $course['TEACHER_NAME'] ?? 'TBA',
     ];
 
-    $scheduleGrid[$day2][$slotNum] = [
-        'code'    => $course['COURSE_CODE'],
-        'name'    => $course['COURSE_NAME'],
-        'room'    => $room,
-        'teacher' => $course['TEACHER_NAME'] ?? 'TBA',
-    ];
+    // A cell holds a list: course ids 12 apart land on the same day and slot.
+    $scheduleGrid[$day1][$slotNum][] = $class;
+    $scheduleGrid[$day2][$slotNum][] = $class;
 }
+
+$pageTitle = t('sch.title');
+include __DIR__ . '/inc_head.php';
 ?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($GLOBALS['PORTAL_LANG']) ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/svg+xml" href="<?= APP_BASE ?>/favicon.svg">
-    <title><?= t('sch.title') ?> – FPT Student Portal</title>
-    <link rel="stylesheet" href="<?= APP_BASE ?>/style.css">
     <style>
         .timetable { width: 100%; border-collapse: collapse; margin-top: 15px; table-layout: fixed; }
         .timetable th, .timetable td { border: 1px solid var(--border); padding: 10px; text-align: center; vertical-align: top; }
@@ -102,6 +89,7 @@ foreach ($enrolledCourses as $idx => $course) {
             font-size: 0.8rem;
             line-height: 1.3;
         }
+        .class-box + .class-box { margin-top: 6px; }
         .class-code { font-weight: 700; color: var(--secondary); display: block; }
         .class-room { color: var(--primary); font-weight: 600; font-size: 0.75rem; margin-top: 2px; display: block; }
         .class-teacher { color: var(--muted); font-size: 0.72rem; margin-top: 2px; display: block; }
@@ -145,13 +133,14 @@ foreach ($enrolledCourses as $idx => $course) {
                     <?php foreach ($days as $day): ?>
                     <td>
                         <?php if (isset($scheduleGrid[$day][$sNum])): ?>
-                            <?php $cls = $scheduleGrid[$day][$sNum]; ?>
+                            <?php foreach ($scheduleGrid[$day][$sNum] as $cls): ?>
                             <div class="class-box">
                                 <span class="class-code"><?= htmlspecialchars($cls['code']) ?></span>
                                 <span style="color:#333;font-size:0.75rem;"><?= htmlspecialchars(substr($cls['name'], 0, 22)) ?>...</span>
                                 <span class="class-room"><i class="ri-map-pin-line"></i> <?= htmlspecialchars($cls['room']) ?></span>
                                 <span class="class-teacher"><i class="ri-user-line"></i> <?= htmlspecialchars($cls['teacher']) ?></span>
                             </div>
+                            <?php endforeach; ?>
                         <?php else: ?>
                             <span style="color:#dee2e6;font-size:1.2rem;">&minus;</span>
                         <?php endif; ?>
