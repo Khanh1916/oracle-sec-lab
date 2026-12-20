@@ -27,8 +27,6 @@ ORA_SERVICE="XEPDB1"                                 # or "FREEPDB1" for Oracle 
 ORA_USER="dbs401_user"
 ORA_PASS="dbs401_pass"
 ORA_SYS_PASS="oracle"                            # SYS password for Oracle XE
-PHP_INI_CLI="/etc/php/8.1/cli/php.ini"
-PHP_INI_APACHE="/etc/php/8.1/apache2/php.ini"
 # ────────────────────────────────────────────────────────────
 
 log_info()  { echo -e "${BLU}[INFO]${RST}  $1"; }
@@ -62,16 +60,21 @@ systemctl start  apache2
 log_ok "Apache2: OK ($(apache2 -v 2>&1 | head -1))"
 
 # ─── 2. Check PHP ─────────────────────────────────────────────
-log_step "STEP 2: PHP 8.1"
+log_step "STEP 2: PHP 8.3"
 if ! command -v php &>/dev/null; then
-    log_warn "PHP is not installed. Installing PHP 8.1..."
+    log_warn "PHP is not installed. Installing PHP 8.3..."
     apt-get install -y software-properties-common
     add-apt-repository -y ppa:ondrej/php
     apt-get update -qq
-    apt-get install -y php8.1 libapache2-mod-php8.1 php8.1-cli php8.1-common
+    apt-get install -y php8.3 libapache2-mod-php8.3 php8.3-cli php8.3-common
 fi
 PHP_VER=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
 log_ok "PHP Version: ${PHP_VER}"
+if ! php -m | grep -qx mbstring; then   # used by the navbar, not part of php-common
+    apt-get install -y "php${PHP_VER}-mbstring"
+fi
+# The latest OCI8 release needs PHP 8.2+; 3.3.0 is the one the Docker image uses.
+OCI8_PKG=$(php -r 'echo PHP_VERSION_ID >= 80400 ? "oci8" : "oci8-3.3.0";')
 
 # ─── 3. Check Oracle Instant Client ──────────────────────────
 log_step "STEP 3: Oracle Instant Client"
@@ -90,7 +93,11 @@ if [ $IC_FOUND -eq 0 ]; then
    - oracle-instantclient-devel-21.x.x.x-1.x86_64.rpm
 
 2. Install RPM on Ubuntu:
-   sudo apt-get install -y alien libaio1
+   sudo apt-get install -y alien
+   # Ubuntu 24.04 renamed libaio1, but Instant Client still looks for libaio.so.1:
+   sudo apt-get install -y libaio1t64 || sudo apt-get install -y libaio1
+   [ -e /usr/lib/x86_64-linux-gnu/libaio.so.1 ] || \
+     sudo ln -s libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1
    sudo alien --to-deb oracle-instantclient-basiclite-21.*.rpm
    sudo alien --to-deb oracle-instantclient-devel-21.*.rpm
    sudo dpkg -i oracle-instantclient*.deb
@@ -116,19 +123,19 @@ if php -m 2>/dev/null | grep -q oci8; then
 else
     log_warn "OCI8 extension NOT loaded!"
     echo -e "${YEL}"
-    cat << 'MANUAL'
+    cat << MANUAL
 ─── MANUAL INSTALLATION: OCI8 PHP Extension ──────────────────
 After installing Oracle Instant Client, execute:
 
-  sudo apt-get install -y php8.1-dev php-pear build-essential libaio1
+  sudo apt-get install -y php${PHP_VER}-dev php${PHP_VER}-xml php-pear build-essential
   export ORACLE_HOME=/usr/lib/oracle/21/client64
-  sudo pecl install oci8
+  sudo pecl install ${OCI8_PKG}
   # When prompted: "Please provide the path to ORACLE_HOME directory":
   # Enter: instantclient,/usr/lib/oracle/21/client64/lib
 
   # Then enable the extension in php.ini:
-  echo "extension=oci8.so" | sudo tee -a /etc/php/8.1/apache2/php.ini
-  echo "extension=oci8.so" | sudo tee -a /etc/php/8.1/cli/php.ini
+  echo "extension=oci8.so" | sudo tee -a /etc/php/${PHP_VER}/apache2/php.ini
+  echo "extension=oci8.so" | sudo tee -a /etc/php/${PHP_VER}/cli/php.ini
   sudo systemctl restart apache2
 
   # Verify module loading:
@@ -152,7 +159,8 @@ else
    File: oracle-database-xe-21c-1.0-1.ol8.x86_64.rpm
 
 2. Install on Ubuntu:
-   sudo apt-get install -y alien libaio1 bc
+   sudo apt-get install -y alien bc
+   sudo apt-get install -y libaio1t64 || sudo apt-get install -y libaio1
    sudo alien --to-deb --scripts oracle-database-xe-21c-1.0-1.ol8.x86_64.rpm
    sudo dpkg -i oracle-database-xe-21c*.deb
 

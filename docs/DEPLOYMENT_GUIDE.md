@@ -74,6 +74,8 @@ sudo apt-get install -y \
     libapache2-mod-php8.3 \
     php8.3-cli \
     php8.3-common \
+    php8.3-mbstring \
+    php8.3-xml \
     php8.3-dev \
     php-pear \
     build-essential
@@ -105,7 +107,8 @@ Download file: `oracle-database-xe-21c-1.0-1.ol8.x86_64.rpm`
 
 ```bash
 # Install package conversion and native asynchronous I/O dependencies
-sudo apt-get install -y alien libaio1 bc libaio-dev
+sudo apt-get install -y alien bc libaio-dev
+sudo apt-get install -y libaio1t64 || sudo apt-get install -y libaio1   # 24.04 || older
 
 # Convert RPM to Debian package format (~5-10 minutes)
 sudo alien --to-deb --scripts oracle-database-xe-21c-1.0-1.ol8.x86_64.rpm
@@ -177,6 +180,13 @@ Download both packages (version 21.x):
 ### 5.2 Convert and Install Client Packages
 
 ```bash
+sudo apt-get install -y alien
+
+# Ubuntu 24.04 renamed libaio1, but Instant Client still looks for libaio.so.1
+sudo apt-get install -y libaio1t64 || sudo apt-get install -y libaio1
+[ -e /usr/lib/x86_64-linux-gnu/libaio.so.1 ] || \
+    sudo ln -s libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1
+
 # Convert packages to DEB format
 sudo alien --to-deb oracle-instantclient-basiclite-21.*.rpm
 sudo alien --to-deb oracle-instantclient-devel-21.*.rpm
@@ -198,8 +208,8 @@ ls -la /usr/lib/oracle/21/client64/lib/
 ```bash
 export ORACLE_HOME=/usr/lib/oracle/21/client64
 
-# Install OCI8 via PECL
-sudo pecl install oci8
+# Install OCI8 via PECL (same version as the Docker image)
+sudo pecl install oci8-3.3.0
 
 # When prompted:
 # "Please provide the path to ORACLE_HOME directory:"
@@ -210,8 +220,8 @@ sudo pecl install oci8
 
 ```bash
 # Register extension in CLI and Apache php.ini configurations
-echo "extension=oci8.so" | sudo tee -a /etc/php/8.1/apache2/php.ini
-echo "extension=oci8.so" | sudo tee -a /etc/php/8.1/cli/php.ini
+echo "extension=oci8.so" | sudo tee -a /etc/php/8.3/apache2/php.ini
+echo "extension=oci8.so" | sudo tee -a /etc/php/8.3/cli/php.ini
 
 # Set LD_LIBRARY_PATH environment variable for the Apache process
 echo 'export LD_LIBRARY_PATH=/usr/lib/oracle/21/client64/lib:$LD_LIBRARY_PATH' \
@@ -391,7 +401,7 @@ EOF
 
 | Issue / Error | Likely Root Cause | Recommended Remediation |
 |:---|:---|:---|
-| `OCI8 not loaded` | PHP OCI8 extension not enabled | Add `extension=oci8.so` to `/etc/php/8.1/apache2/php.ini` and `/etc/php/8.1/cli/php.ini`, then restart Apache. |
+| `OCI8 not loaded` | PHP OCI8 extension not enabled | Add `extension=oci8.so` to `/etc/php/8.3/apache2/php.ini` and `/etc/php/8.3/cli/php.ini`, then restart Apache. |
 | `ORA-12514: TNS:listener does not currently know of service` | Oracle listener has not registered `XEPDB1` | Run `lsnrctl reload` and check database instance status with `sqlplus / as sysdba`. |
 | `ORA-01017: invalid username/password` | Incorrect database credentials | Re-verify `dbs401_user` / `dbs401_pass` credentials in `config.php`. |
 | `403 Forbidden` on Web | Incorrect file permissions | Run `sudo chown -R www-data:www-data /var/www/html/dbs401-oracle-app`. |
