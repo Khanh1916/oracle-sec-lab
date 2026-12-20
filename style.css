@@ -1,6 +1,6 @@
 /* DBS401 – FPT Student Portal – style.css · CTL violet UI (larp-cap replica) */
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap');
-@import url('https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css');
+@import url('assets/fonts/roboto.css');
+@import url('assets/fonts/remixicon.css');
 :root {
     --primary:   #7c3aed;
     --primary-d: #6d28d9;
