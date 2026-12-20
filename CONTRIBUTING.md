@@ -41,9 +41,13 @@ each still yields a flag:
 pip install "requests>=2.31,<3"
 docker compose up -d --wait
 python tests/e2e_challenges.py
+python tests/e2e_portal.py    # ordinary portal pages (audit, transcript, timetable)
 ```
 
-CI runs this automatically (`.github/workflows/e2e.yml`) with
+`bash tests/reset_db.sh` checks `database/reset_db.sql`. It wipes and reseeds the
+running lab, so don't use it on an instance people are playing on.
+
+CI runs all of these automatically (`.github/workflows/e2e.yml`) with
 `RANDOMIZE_FLAGS=1`. **Any change to a challenge, the schema, the seed, the
 entrypoint, or the flag generator must keep this test green.**
 

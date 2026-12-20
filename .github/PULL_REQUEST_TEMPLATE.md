@@ -20,6 +20,6 @@
 - [ ] If challenge mechanics changed, it was on purpose and the
       [`docs/ANSWER_KEY.md`](../docs/ANSWER_KEY.md) walkthrough was updated.
 - [ ] No real flag values were added to the README or other player-facing docs.
-- [ ] `tests/e2e_challenges.py` still passes (the E2E workflow is green), or I
+- [ ] The tests in `tests/` still pass (the E2E workflow is green), or I
       explained why it can't run.
 - [ ] Docs updated if behaviour, setup, or flags changed.
