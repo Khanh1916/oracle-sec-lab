@@ -69,6 +69,7 @@ check(version_compare(PHP_VERSION, '8.0.0', '>='),
 check(extension_loaded('oci8'), 'OCI8 extension: LOADED', 'OCI8 extension: NOT LOADED');
 check(extension_loaded('session'), 'session extension: OK', 'session extension: MISSING');
 check(extension_loaded('json'), 'json extension: OK', 'json extension: MISSING');
+check(extension_loaded('mbstring'), 'mbstring extension: OK', 'mbstring extension: MISSING (install php-mbstring)');
 
 if (!$isCli) echo "</div>";
 
@@ -106,7 +107,7 @@ else out("═══ Database Tables ═══", 'head');
 $requiredTables = [
     'USERS', 'STUDENTS', 'COURSES', 'ENROLLMENTS', 'AUDIT_LOGS',
     'FLAGS', 'ADMIN_SECRETS', 'CONFIG_STORE', 'FAKE_FLAGS',
-    'SYSTEM_HINTS', 'FLAG_ARCHIVE'
+    'SYSTEM_HINTS', 'FLAG_ARCHIVE', 'PLSQL_VAULT'
 ];
 
 if ($conn) {
@@ -137,6 +138,9 @@ if ($conn) {
         ["SELECT COUNT(*) AS cnt FROM CONFIG_STORE WHERE config_key = 'update_url' AND config_value = 'http://127.0.0.1:8081/manifest.json'", 1, 'Vuln 3 baseline update_url'],
         ["SELECT COUNT(*) AS cnt FROM CONFIG_STORE WHERE config_key = 'app_version' AND config_value = '3.1.0'", 1, 'Vuln 3 app_version'],
         ["SELECT COUNT(*) AS cnt FROM SYSTEM_HINTS WHERE related_vuln = 'VULN3'", 2, 'Vuln 3 hints'],
+        ["SELECT COUNT(*) AS cnt FROM PLSQL_VAULT WHERE label IN ('CHALLENGE_4','DECOY')", 2, 'Flag 4 and decoy row in PLSQL_VAULT'],
+        ["SELECT COUNT(*) AS cnt FROM USER_OBJECTS WHERE object_name = 'FN_COURSE_LOOKUP' AND object_type = 'FUNCTION' AND status = 'VALID'", 1, 'Vuln 4 function FN_COURSE_LOOKUP (valid)'],
+        ["SELECT COUNT(*) AS cnt FROM USER_SOURCE WHERE name = 'FN_COURSE_LOOKUP' AND text LIKE '%|| p_code ||%'", 1, 'Vuln 4 string concatenation in FN_COURSE_LOOKUP'],
     ];
     foreach ($checks as [$sql, $min, $label]) {
         $stmt = oci_parse($conn, $sql);
@@ -167,6 +171,7 @@ else out("═══ Source Consistency ═══", 'head');
 $adminSource = @file_get_contents($baseDir . '/admin.php') ?: '';
 $partnerSource = @file_get_contents($baseDir . '/partner_config.php') ?: '';
 $storeSource = @file_get_contents($baseDir . '/store.php') ?: '';
+$lookupSource = @file_get_contents($baseDir . '/course_lookup.php') ?: '';
 
 check(str_contains($adminSource, 'FLAG3_LOCAL_HEX_SUFFIX'),
     'admin.php: server-side Flag 3 suffix present',
@@ -181,6 +186,9 @@ check(str_contains($storeSource, '$cost = $qty * $price') && !str_contains($stor
     'store.php: negative quantity vulnerability still present',
     'store.php: negative quantity vulnerability appears patched; demo may fail',
     false);
+check(str_contains($lookupSource, 'FN_COURSE_LOOKUP(:code)'),
+    'course_lookup.php: passes the course code to FN_COURSE_LOOKUP',
+    'course_lookup.php: no longer calls FN_COURSE_LOOKUP; Vuln 4 is unreachable');
 
 if (!$isCli) echo "</div>";
 
@@ -191,12 +199,13 @@ else out("═══ File Structure ═══", 'head');
 $requiredFiles = [
     'config.php', 'index.php', 'login.php', 'logout.php',
     'dashboard.php', 'courses.php', 'schedule.php', 'grades.php', 'tuition.php',
-    'search.php', 'store.php', 'partner_config.php',
+    'search.php', 'store.php', 'partner_config.php', 'course_lookup.php',
     'profile.php', 'transcript.php', 'audit.php', 'admin.php',
     'secret_check.php', 'inc_head.php', 'inc_navbar.php', 'inc_footer.php', 'style.css', '.htaccess',
     'database/schema.sql', 'database/seed.sql', 'database/fix_refs.sql', 'database/init_passwords.php',
     'secure_versions/search_secure.php', 'secure_versions/store_secure.php',
     'secure_versions/partner_config_secure.php', 'secure_versions/admin_update_secure.php',
+    'secure_versions/course_lookup_secure.php',
     'tools/exploit_flag3_local.py', 'tools/decode_helper.py',
     'setup.sh', 'docs/ANSWER_KEY.md', 'README.md', 'LICENSE',
 ];
@@ -222,6 +231,7 @@ if (!$isCli) {
         'store.php' => 'Store [VULN 2: Negative Quantity]',
         'partner_config.php' => 'Hidden Partner Config [VULN 3A: Broken Access Control]',
         'admin.php?check_updates=1' => 'Admin Update Trigger [VULN 3B: Supply Chain]',
+        'course_lookup.php' => 'Course Lookup [VULN 4: PL/SQL Injection]',
         'audit.php' => 'Audit Logs',
     ];
     foreach ($links as $url => $label) {
