@@ -371,6 +371,11 @@ curl -s "http://127.0.0.1/dbs401-oracle-app/partner_config.php" \
 # Test Admin Update Check Baseline (Vulnerability 3B)
 curl -s "http://127.0.0.1/dbs401-oracle-app/admin.php?check_updates=1" \
      -b "DBS401_SESSION=<ADMIN_COOKIE_VALUE>"
+
+# Test Course Lookup Endpoint (Vulnerability 4): the injected quote makes the function return USER
+curl -s -G "http://127.0.0.1/dbs401-oracle-app/course_lookup.php" \
+     --data-urlencode "code=zzz' UNION SELECT USER FROM DUAL--" \
+     -b "DBS401_SESSION=<COOKIE_VALUE>" | grep "DBS401_USER"
 ```
 
 ### 8.4 Verifying Seed Data in Oracle Database
@@ -386,6 +391,10 @@ WHERE config_key IN ('update_url','app_version','sys_alpha_marker');
 
 -- Verify SYSTEM_HINTS
 SELECT hint_key, hint_value FROM SYSTEM_HINTS WHERE related_vuln = 'VULN3';
+
+-- Verify Challenge 4: two vault rows, and the function must be VALID
+SELECT label FROM PLSQL_VAULT;
+SELECT object_name, status FROM USER_OBJECTS WHERE object_name = 'FN_COURSE_LOOKUP';
 
 -- Verify Student Baseline Credits
 SELECT full_name, credits FROM STUDENTS

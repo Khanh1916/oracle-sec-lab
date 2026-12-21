@@ -36,6 +36,7 @@
 │  └────────────────────────┬────────────────────────────────┘    │
 │                           │                                     │
 │  ┌──────────────────────────────────────────────────────────┐   │
+│  │             course_lookup.php [VULN 4] (PL/SQL injection)│   │
 │  │             courses.php, schedule.php, tuition.php       │   │
 │  │             grades.php (teacher/admin portal)            │   │
 │  │             partner_config.php [VULN 3A] (hidden config) │   │
@@ -79,6 +80,12 @@
 │  │ SYSTEM_HINTS  │  │         FLAG_ARCHIVE (DECOY)          │   │
 │  │(indirect CTF  │  │   (looks like flags, contains fakes)  │   │
 │  │ hints)        │  │                                       │   │
+│  └───────────────┘  └───────────────────────────────────────┘   │
+│                                                                 │
+│  ┌───────────────┐  ┌───────────────────────────────────────┐   │
+│  │ PLSQL_VAULT   │  │  FN_COURSE_LOOKUP (stored function)   │   │
+│  │(flag 4 +      │  │  [VULN 4] concatenates its argument   │   │
+│  │ decoy row)    │  │  into EXECUTE IMMEDIATE               │   │
 │  └───────────────┘  └───────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -203,7 +210,36 @@ Admin Browser              admin.php              Partner/Attacker
 
 ---
 
-## 6. Flag Storage Map
+## 6. Vulnerability 4 – PL/SQL Injection Data Flow
+
+```
+Attacker Browser          course_lookup.php        Oracle DB
+     │                          │                      │
+     │── GET ?code=PAYLOAD ────►│                      │
+     │                          │── bind :code ───────►│ FN_COURSE_LOOKUP(:code)
+     │                          │   (looks safe)       │
+     │                          │                      │  // Vulnerable, inside PL/SQL:
+     │                          │                      │  v_sql := '... course_code = '''
+     │                          │                      │           || p_code || '''';
+     │                          │                      │  EXECUTE IMMEDIATE v_sql
+     │                          │                      │           INTO v_result;
+     │                          │◄─ one VARCHAR2 ──────│
+     │◄─ Result shown on page ──│                      │
+     │
+     │  PAYLOAD without a filter: two rows (flag + decoy)
+     │     → "Ambiguous result (more than one row)."
+     │  PAYLOAD filtered to label='CHALLENGE_4': one row
+     │     → the function returns secret_flag
+     │
+     ▼ Attacker result:
+       DBS401{PL5QL_1nj3ct10n_D3f1n3r}
+```
+
+The bind variable in `course_lookup.php` only protects the call. The injection happens in the stored function, which has to be fixed itself (see `secure_versions/course_lookup_secure.php`).
+
+---
+
+## 7. Flag Storage Map
 
 ```
 Oracle Database (dbs401_user schema)
@@ -236,6 +272,11 @@ Oracle Database (dbs401_user schema)
 │   └── FLAG3_LOCAL_HEX_SUFFIX = "316e5f50303135306e316e675f303931327d"
 │       └── combine + hex_decode → DBS401{5upp1y_Ch41n_P0150n1ng_0912}
 │
+├── PLSQL_VAULT
+│   ├── label=CHALLENGE_4
+│   │   └── secret_flag = DBS401{PL5QL_1nj3ct10n_D3f1n3r}
+│   └── label=DECOY                           ← DECOY (forces a single-row filter)
+│
 ├── ENROLLMENTS
 │   └── (Standard academic records, ownership checks enforced)
 │
@@ -246,7 +287,7 @@ Oracle Database (dbs401_user schema)
 
 ---
 
-## 7. Role-Based Access Control
+## 8. Role-Based Access Control
 
 | Endpoint | student | teacher | admin | Vulnerability Status |
 |----------|---------|---------|-------|----------------------|
@@ -257,6 +298,7 @@ Oracle Database (dbs401_user schema)
 | grades.php | ❌ (redirect) | ✅ (grading) | ✅ (grading) | None (Secure) |
 | tuition.php | ✅ (own) | ✅ (view) | ✅ (view) | None (Secure) |
 | search.php | ✅ | ✅ | ✅ | **VULN 1** SQL Injection |
+| course_lookup.php | ✅ | ✅ | ✅ | **VULN 4** PL/SQL Injection |
 | profile.php | ✅ (own) | ✅ | ✅ | None |
 | store.php | ✅ | ✅ | ✅ | **VULN 2** Business Logic |
 | transcript.php | ✅ (own) | ✅ | ✅ | None (Secure) |
@@ -267,7 +309,7 @@ Oracle Database (dbs401_user schema)
 
 ---
 
-## 8. Network Configuration
+## 9. Network Configuration
 
 ```
 ┌─────────────────────────────────────────────┐
