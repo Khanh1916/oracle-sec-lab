@@ -423,4 +423,4 @@ For in-depth architectural and exploitation details, consult the `docs/` directo
 
 This project is licensed under the **MIT License** – see the [LICENSE](LICENSE) file for complete details.
 
-Copyright (c) 2026 **Cao Thanh Lam**, **Nguyen Huu Phuc**, **Nguyen Cong Tien**, **Nguyen Hai Anh**. Released for database security education and offensive/defensive research.
+Copyright (c) 2026 **Nguyen Nam Khanh** (a.k.a. Cao Thanh Lam), **Nguyen Huu Phuc**, **Nguyen Cong Tien**, **Nguyen Hai Anh**. Released for database security education and offensive/defensive research.

@@ -240,4 +240,4 @@ Mỗi điểm vào có lỗ hổng đều có một bản cài đặt đã đư�
 
 Dự án được cấp phép theo **Giấy phép MIT** – xem tệp [LICENSE](LICENSE) để biết chi tiết.
 
-Bản quyền (c) 2026 **Cao Thanh Lam**, **Nguyen Huu Phuc**, **Nguyen Cong Tien**, **Nguyen Hai Anh**. Phát hành cho mục đích giáo dục bảo mật cơ sở dữ liệu và nghiên cứu tấn công/phòng thủ.
+Bản quyền (c) 2026 **Nguyen Nam Khanh** (a.k.a. Cao Thanh Lam), **Nguyen Huu Phuc**, **Nguyen Cong Tien**, **Nguyen Hai Anh**. Phát hành cho mục đích giáo dục bảo mật cơ sở dữ liệu và nghiên cứu tấn công/phòng thủ.
