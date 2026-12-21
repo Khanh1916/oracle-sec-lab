@@ -186,7 +186,7 @@ oracle-sec-lab/
 ├── docker-compose.yml          # One-command lab: Oracle 23c Free + web app
 ├── setup.sh                    # Automated VM installation & deployment script
 ├── tests/
-│   ├── e2e_challenges.py       # End-to-end test: all 4 challenges stay solvable
+│   ├── e2e_challenges.py       # End-to-end test: all 4 challenges stay solvable, no shortcuts
 │   ├── e2e_portal.py           # Regression test for the ordinary portal pages
 │   └── reset_db.sh             # Checks reset_db.sql (wipes & reseeds the lab)
 ├── CONTRIBUTING.md             # How to contribute (keep the vulns intentional)

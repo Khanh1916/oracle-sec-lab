@@ -12,7 +12,8 @@ DB_PORT=${DB_PORT:-1521}
 DB_SERVICE=${DB_SERVICE:-FREEPDB1}
 DB_USER=${DB_USER:-dbs401_user}
 DB_PASS=${DB_PASS:-dbs401_pass}
-export ORACLE_PASSWORD=${ORACLE_PASSWORD:-oracle}   # SYSTEM password, used for the Challenge 4 vault
+export DB_HOST DB_PORT DB_SERVICE DB_USER DB_PASS   # PHP must see the defaults too
+export ORACLE_PASSWORD=${ORACLE_PASSWORD:-oracle}   # SYSTEM password, for the Challenge 4 vault and random flags
 
 APP_DIR=/var/www/html/dbs401-oracle-app
 DB="//${DB_HOST}:${DB_PORT}/${DB_SERVICE}"
@@ -60,7 +61,10 @@ fi
 # Per-instance flags (no-op unless RANDOMIZE_FLAGS=1). Prints shell `export`
 # lines for the flag values that live in PHP source; eval them so Apache - and
 # therefore store.php / admin.php via getenv() - sees this instance's flags.
-FLAG_ENV="$(php "${APP_DIR}/database/apply_dynamic_flags.php" || true)"
+if ! FLAG_ENV="$(php "${APP_DIR}/database/apply_dynamic_flags.php")"; then
+    echo "[entrypoint] ERROR: could not load this instance's flags (see the message above)."
+    exit 1
+fi
 if [ -n "$FLAG_ENV" ]; then
     eval "$FLAG_ENV"
     echo "[entrypoint] Applied per-instance flag values."

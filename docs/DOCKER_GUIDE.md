@@ -113,6 +113,14 @@ restarts and reset only with `docker compose down -v`. All four challenges are
 solved exactly the same way; only the flag values change. See
 [`k8s/README.md`](../k8s/README.md#unique-flags-per-team) for the per-team CTF use case.
 
+The generated flags are kept in a schema that players cannot read through any
+challenge. To look them up as the organizer:
+
+```bash
+echo "SELECT config_key, config_value FROM DBS401_RUNTIME.RUNTIME_FLAGS;" \
+  | docker compose exec -T oracle sqlplus -s system/oracle@//localhost/FREEPDB1
+```
+
 ## Solving the challenges under Docker
 
 - **Challenge 1 (SQL Injection)**, **Challenge 2 (Negative Quantity)** and

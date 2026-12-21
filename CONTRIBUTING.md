@@ -41,7 +41,7 @@ each still yields a flag:
 pip install "requests>=2.31,<3"
 docker compose up -d --wait
 python tests/e2e_challenges.py
-python tests/e2e_portal.py    # ordinary portal pages (audit, transcript, timetable, no shortcut to Flag 4)
+python tests/e2e_portal.py    # ordinary portal pages (audit, transcript, timetable)
 ```
 
 `bash tests/reset_db.sh` checks `database/reset_db.sql`. It wipes and reseeds the

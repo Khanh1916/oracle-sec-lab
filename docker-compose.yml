@@ -47,7 +47,7 @@ services:
       DB_SERVICE: FREEPDB1
       DB_USER: dbs401_user
       DB_PASS: dbs401_pass
-      ORACLE_PASSWORD: oracle          # same as above; creates the Challenge 4 schema
+      ORACLE_PASSWORD: oracle          # same as above; for the Challenge 4 schema and random flags
       # Set to 1 to give this instance its own randomly generated flags
       # (per-team CTF). Off by default: the committed flags are used.
       RANDOMIZE_FLAGS: ${RANDOMIZE_FLAGS:-0}

@@ -150,6 +150,13 @@ a flag captured in one namespace is worthless in another. The challenge
 mechanics are identical; only the values differ. (The static flags in
 `docs/ANSWER_KEY.md` and `tools/` apply only when randomization is off.)
 
+To look up the flags of one team:
+
+```bash
+echo "SELECT config_key, config_value FROM DBS401_RUNTIME.RUNTIME_FLAGS;" \
+  | kubectl exec -i -n team01 oracle-0 -- sqlplus -s system/oracle@//localhost/FREEPDB1
+```
+
 Add a safety cap per team (optional):
 
 ```bash
