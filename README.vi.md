@@ -222,7 +222,7 @@ Mỗi điểm vào có lỗ hổng đều có một bản cài đặt đã đư�
 
 ## Tác giả & người bảo trì
 
-* **Cao Thanh Lam** – Kiến trúc dự án, Nghiên cứu bảo mật & Phát triển Full-Stack / Thiết kế CTF
+* **Nguyen Nam Khanh** (a.k.a. Cao Thanh Lam) – Kiến trúc dự án, Nghiên cứu bảo mật & Phát triển Full-Stack / Thiết kế CTF
 * **Nguyen Huu Phuc** – Mã nguồn ban đầu & Kiến trúc nền tảng
 * **Nguyen Cong Tien** – Kiểm thử xâm nhập & Đảm bảo chất lượng (QA)
 * **Nguyen Hai Anh** – Tài liệu kỹ thuật & Cơ sở tri thức

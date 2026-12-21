@@ -401,7 +401,7 @@ For in-depth architectural and exploitation details, consult the `docs/` directo
 
 ## Authors & Maintainers
 
-* **Cao Thanh Lam** – Project Architecture, Security Research & Full-Stack / CTF Engineering
+* **Nguyen Nam Khanh** (a.k.a. Cao Thanh Lam) – Project Architecture, Security Research & Full-Stack / CTF Engineering
 * **Nguyen Huu Phuc** – Initial Codebase & Foundation Architecture
 * **Nguyen Cong Tien** – Penetration Testing & Quality Assurance (QA)
 * **Nguyen Hai Anh** – Technical Documentation & Knowledge Base
