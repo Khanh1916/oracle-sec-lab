@@ -9,6 +9,9 @@ one covers page behaviour that broke before and that no challenge exercises:
   transcript.php  a self-enrolled course has a working transcript link
   schedule.php    the staff timetable shows every course, even on shared slots
 
+It also checks that Challenge 1 is not a shortcut to Flag 4: the injection in
+search.php must not reach the vault that Challenge 4 protects.
+
 Usage and TARGET_BASE / *_USER / *_PASS overrides: see e2e_challenges.py.
 The enrollment it creates is dropped again, so it is safe to rerun.
 """
@@ -21,7 +24,8 @@ import sys
 import requests
 
 from e2e_challenges import (ADMIN_PASS, ADMIN_USER, STUDENT_PASS, STUDENT_USER,
-                            TARGET, TIMEOUT, log, login, wait_for_stack)
+                            TARGET, TIMEOUT, challenge4, log, login, union_cell,
+                            wait_for_stack)
 
 TEACHER_USER = os.environ.get("TEACHER_USER", "teacher1")
 TEACHER_PASS = os.environ.get("TEACHER_PASS", "Teacher@123")
@@ -84,10 +88,27 @@ def test_staff_timetable_complete() -> None:
     assert shown == catalog, f"missing from the timetable: {sorted(catalog - shown)}"
 
 
+def test_flag4_needs_challenge4() -> None:
+    student = signed_in(STUDENT_USER, STUDENT_PASS)
+    flag4 = challenge4(student)
+    everything = union_cell(student, "LISTAGG(config_key||'='||config_value, ' ')", "CONFIG_STORE")
+    assert "sys_alpha_marker" in everything, "the search.php injection no longer works"
+    assert flag4 not in everything, "CONFIG_STORE leaks Flag 4 to the search.php injection"
+
+    # Zero rows would look like a pass too, so count: a readable table returns a number.
+    for table in ("PLSQL_VAULT", "DBS401_VAULT.PLSQL_VAULT"):
+        try:
+            got = union_cell(student, "'rows='||COUNT(*)", table)
+        except (AssertionError, requests.HTTPError):
+            continue
+        assert "rows=" not in got, f"search.php can read {table}"
+
+
 def main() -> int:
     wait_for_stack()
     failed = 0
-    for test in (test_audit_ownership, test_self_enrolled_transcript, test_staff_timetable_complete):
+    for test in (test_audit_ownership, test_self_enrolled_transcript, test_staff_timetable_complete,
+                 test_flag4_needs_challenge4):
         try:
             test()
             log(f"  PASS  {test.__name__}")

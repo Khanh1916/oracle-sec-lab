@@ -288,7 +288,17 @@ sqlplus dbs401_user/dbs401_pass@localhost:1539/XEPDB1 @database/fix_refs.sql
 
 > **Note:** This script synchronizes `admin_ref_id` references in the `ENROLLMENTS` table to point accurately to corresponding `AUDIT_LOGS` records.
 
-### 6.5 Initialize Bcrypt Password Hashes
+### 6.5 Create the Challenge 4 Schema
+
+Run this one as SYS, because it creates a second user (`DBS401_VAULT`):
+
+```bash
+sqlplus sys/oracle@localhost:1539/XEPDB1 as sysdba @database/vault.sql dbs401_user
+```
+
+✅ **Verification:** The output ends with `Challenge 4 vault ready.`
+
+### 6.6 Initialize Bcrypt Password Hashes
 
 ```bash
 php database/init_passwords.php
@@ -392,9 +402,9 @@ WHERE config_key IN ('update_url','app_version','sys_alpha_marker');
 -- Verify SYSTEM_HINTS
 SELECT hint_key, hint_value FROM SYSTEM_HINTS WHERE related_vuln = 'VULN3';
 
--- Verify Challenge 4: two vault rows, and the function must be VALID
-SELECT label FROM PLSQL_VAULT;
-SELECT object_name, status FROM USER_OBJECTS WHERE object_name = 'FN_COURSE_LOOKUP';
+-- Verify Challenge 4: the function works, and the vault itself is out of reach (ORA-00942)
+SELECT FN_COURSE_LOOKUP('DBS401') FROM DUAL;
+SELECT label FROM DBS401_VAULT.PLSQL_VAULT;
 
 -- Verify Student Baseline Credits
 SELECT full_name, credits FROM STUDENTS

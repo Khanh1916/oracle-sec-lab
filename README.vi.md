@@ -119,7 +119,7 @@ Một cổng thông tin học vụ sát thực tế với bốn lỗ hổng ch�
 4. **Thử thách 4 – PL/SQL Injection của Oracle (`EXECUTE IMMEDIATE`):**
    * `course_lookup.php` truyền mã môn học qua **biến ràng buộc** (bind), nhưng stored function `FN_COURSE_LOOKUP` lại dựng truy vấn bằng phép nối chuỗi bên trong `EXECUTE IMMEDIATE` — nên injection xảy ra trong PL/SQL chứ không phải ở tầng PHP. Tham số hóa ở ranh giới ứng dụng **không** cứu được một stored program có lỗ hổng.
    * Hàm trả về một giá trị duy nhất qua `... INTO`, nên một `UNION SELECT` ngây thơ vào bảng `PLSQL_VAULT` (có mồi nhử) sẽ gây `TOO_MANY_ROWS`; kẻ tấn công phải trả về đúng một hàng.
-   * Flag 4 nằm trong `PLSQL_VAULT` (`label='CHALLENGE_4'`), chỉ truy cập được qua hàm có lỗ hổng.
+   * Flag 4 nằm trong `PLSQL_VAULT` (`label='CHALLENGE_4'`), thuộc một schema riêng (`DBS401_VAULT`). User của ứng dụng chỉ có quyền gọi hàm, nên injection ở Thử thách 1 không đọc được bảng này.
 
 ---
 

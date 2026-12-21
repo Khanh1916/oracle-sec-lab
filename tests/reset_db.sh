@@ -25,6 +25,7 @@ for t in $(printf 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0\nSELECT table_name FR
 done
 
 run seed.sql
+sqlplus -s -L "SYSTEM/${ORACLE_PASSWORD}@//${DB_HOST}:${DB_PORT}/${DB_SERVICE}" @vault.sql "$DB_USER"
 php init_passwords.php >/dev/null
 owner=$(query "SELECT username FROM users WHERE user_id = 1;")
 [ "$owner" = "admin" ] || { echo "FAIL: user_id 1 is '$owner', expected admin"; exit 1; }

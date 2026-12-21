@@ -25,7 +25,7 @@ If you just want to *play the lab yourself*, use
 
 **Nothing about the challenges changes.** These manifests run the *same* web
 image built from `docker/Dockerfile`, with the same env-var wiring, the same
-in-pod partner server on `:8081`, and the same `schema.sql`/`seed.sql`.
+in-pod partner server on `:8081`, and the same `schema.sql`/`seed.sql`/`vault.sql`.
 
 ---
 

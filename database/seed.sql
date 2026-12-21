@@ -1,5 +1,4 @@
 -- Reset existing database records for clean seeding
-DELETE FROM PLSQL_VAULT;
 DELETE FROM ATTENDANCE;
 DELETE FROM EXAMS;
 DELETE FROM NOTIFICATION_READS;
@@ -36,7 +35,7 @@ DELETE FROM USERS;
 --
 -- FLAG 4: DBS401{PL5QL_1nj3ct10n_D3f1n3r}
 --   PL/SQL injection via EXECUTE IMMEDIATE inside FN_COURSE_LOOKUP
---   (course_lookup.php). Stored in PLSQL_VAULT (label='CHALLENGE_4').
+--   (course_lookup.php). Seeded by vault.sql, not here.
 -- ============================================================
 
 -- ============================================================
@@ -244,17 +243,6 @@ INSERT INTO FLAG_ARCHIVE (archive_code, archive_data) VALUES
   ('OLD_FLAG_2023', 'DBS401{FAKE_archived_flag_123}');
 INSERT INTO FLAG_ARCHIVE (archive_code, archive_data) VALUES
   ('OLD_FLAG_2022', 'DBS401{FAKE_nothing_here_xd}');
-
--- ============================================================
--- PLSQL_VAULT (Challenge 4 - reachable only via PL/SQL injection)
--- ============================================================
--- Real Flag 4 lives in the CHALLENGE_4 row. The DECOY row has the same shape,
--- so a naive "UNION SELECT secret_flag FROM PLSQL_VAULT" returns two rows and
--- the function raises TOO_MANY_ROWS - the attacker must select a single row.
-INSERT INTO PLSQL_VAULT (label, secret_flag) VALUES
-  ('CHALLENGE_4', 'DBS401{PL5QL_1nj3ct10n_D3f1n3r}');
-INSERT INTO PLSQL_VAULT (label, secret_flag) VALUES
-  ('DECOY', 'DBS401{FAKE_plsql_not_this_row}');
 
 -- ============================================================
 -- NOTIFICATIONS  (portal announcements - cosmetic, no flags)

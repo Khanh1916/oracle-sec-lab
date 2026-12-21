@@ -24,7 +24,10 @@ the VM setup. Docker is just a different way to run the exact same code:
   environment variables, **falling back to the original VM values** when unset.
 - The partner manifest served on `:8081` is byte-for-byte the one `setup.sh`
   wrote (version `3.0.5`, same `flag_part` hex), so Challenge 3 is unchanged.
-- `schema.sql` / `seed.sql` are imported verbatim — no data was modified.
+- `schema.sql` / `seed.sql` / `vault.sql` are imported verbatim — no data was modified.
+- `vault.sql` runs as SYSTEM, so `ORACLE_PASSWORD` must be the same on both
+  containers. A database from an older version is updated on the next start and
+  keeps its data and flags.
 
 ---
 

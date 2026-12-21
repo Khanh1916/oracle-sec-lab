@@ -87,6 +87,7 @@
 │  │(flag 4 +      │  │  [VULN 4] concatenates its argument   │   │
 │  │ decoy row)    │  │  into EXECUTE IMMEDIATE               │   │
 │  └───────────────┘  └───────────────────────────────────────┘   │
+│   ▲ both owned by DBS401_VAULT; dbs401_user may only EXECUTE    │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -237,6 +238,8 @@ Attacker Browser          course_lookup.php        Oracle DB
 
 The bind variable in `course_lookup.php` only protects the call. The injection happens in the stored function, which has to be fixed itself (see `secure_versions/course_lookup_secure.php`).
 
+The function and the vault belong to a separate schema, `DBS401_VAULT` (`database/vault.sql`), an account that cannot log in. The function runs with definer's rights, so injected SQL can read the vault, while `dbs401_user` itself cannot. Without this split, the injection in `search.php` would also reveal Flag 4.
+
 ---
 
 ## 7. Flag Storage Map
@@ -272,7 +275,7 @@ Oracle Database (dbs401_user schema)
 │   └── FLAG3_LOCAL_HEX_SUFFIX = "316e5f50303135306e316e675f303931327d"
 │       └── combine + hex_decode → DBS401{5upp1y_Ch41n_P0150n1ng_0912}
 │
-├── PLSQL_VAULT
+├── PLSQL_VAULT (schema DBS401_VAULT, not readable by dbs401_user)
 │   ├── label=CHALLENGE_4
 │   │   └── secret_flag = DBS401{PL5QL_1nj3ct10n_D3f1n3r}
 │   └── label=DECOY                           ← DECOY (forces a single-row filter)

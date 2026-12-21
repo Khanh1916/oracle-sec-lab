@@ -409,7 +409,7 @@ if (!in_array($inputUrl, $allowedManifestDomains, true)) {
 ## ═══════════════════════════════════════════════
 
 **Flag:** `DBS401{PL5QL_1nj3ct10n_D3f1n3r}` (default; randomized when `RANDOMIZE_FLAGS=1`)
-**Endpoint:** `course_lookup.php` → stored function `FN_COURSE_LOOKUP` → `PLSQL_VAULT`
+**Endpoint:** `course_lookup.php` → stored function `FN_COURSE_LOOKUP` → `PLSQL_VAULT` (schema `DBS401_VAULT`)
 
 ### The subtlety
 
@@ -429,6 +429,13 @@ EXECUTE IMMEDIATE v_sql INTO v_result;     -- ...injection happens HERE
 
 So parameterizing at the PHP boundary does **not** help — the flaw is in the
 server-side PL/SQL. This is the key Oracle-specific lesson of the challenge.
+
+The function also runs with **definer's rights**: the injected query executes
+with the privileges of the function's owner, `DBS401_VAULT`. The web application
+connects as `dbs401_user`, which has `EXECUTE` on the function and nothing else
+in that schema. The injection in `search.php` (Vulnerability 1) therefore cannot
+read `PLSQL_VAULT`, while the same table is in reach from inside the function.
+Inside the function, `USER_TABLES` lists the tables of `DBS401_VAULT`.
 
 ### Step 1 – Confirm injection
 
@@ -489,8 +496,9 @@ END;
 --     INTO v_result USING p_code;
 ```
 
-Also run the function with **invoker's rights** (`AUTHID CURRENT_USER`) and keep
-the web role unable to read `PLSQL_VAULT` directly.
+Also run the function with **invoker's rights** (`AUTHID CURRENT_USER`), so that
+injected SQL only gets the caller's privileges. `dbs401_user` cannot read
+`PLSQL_VAULT`, so the payload above would then fail.
 
 ---
 

@@ -107,7 +107,7 @@ else out("═══ Database Tables ═══", 'head');
 $requiredTables = [
     'USERS', 'STUDENTS', 'COURSES', 'ENROLLMENTS', 'AUDIT_LOGS',
     'FLAGS', 'ADMIN_SECRETS', 'CONFIG_STORE', 'FAKE_FLAGS',
-    'SYSTEM_HINTS', 'FLAG_ARCHIVE', 'PLSQL_VAULT'
+    'SYSTEM_HINTS', 'FLAG_ARCHIVE'
 ];
 
 if ($conn) {
@@ -138,17 +138,22 @@ if ($conn) {
         ["SELECT COUNT(*) AS cnt FROM CONFIG_STORE WHERE config_key = 'update_url' AND config_value = 'http://127.0.0.1:8081/manifest.json'", 1, 'Vuln 3 baseline update_url'],
         ["SELECT COUNT(*) AS cnt FROM CONFIG_STORE WHERE config_key = 'app_version' AND config_value = '3.1.0'", 1, 'Vuln 3 app_version'],
         ["SELECT COUNT(*) AS cnt FROM SYSTEM_HINTS WHERE related_vuln = 'VULN3'", 2, 'Vuln 3 hints'],
-        ["SELECT COUNT(*) AS cnt FROM PLSQL_VAULT WHERE label IN ('CHALLENGE_4','DECOY')", 2, 'Flag 4 and decoy row in PLSQL_VAULT'],
-        ["SELECT COUNT(*) AS cnt FROM USER_OBJECTS WHERE object_name = 'FN_COURSE_LOOKUP' AND object_type = 'FUNCTION' AND status = 'VALID'", 1, 'Vuln 4 function FN_COURSE_LOOKUP (valid)'],
-        ["SELECT COUNT(*) AS cnt FROM USER_SOURCE WHERE name = 'FN_COURSE_LOOKUP' AND text LIKE '%|| p_code ||%'", 1, 'Vuln 4 string concatenation in FN_COURSE_LOOKUP'],
+        ["SELECT COUNT(*) AS cnt FROM ALL_OBJECTS WHERE owner = 'DBS401_VAULT' AND object_name = 'FN_COURSE_LOOKUP' AND status = 'VALID'", 1, 'Vuln 4 function FN_COURSE_LOOKUP (run vault.sql)'],
+        // Goes through the vulnerable function: the app user has no other way to see the vault.
+        ["SELECT FN_COURSE_LOOKUP('zzz'' UNION SELECT TO_CHAR(COUNT(*)) FROM PLSQL_VAULT--') AS cnt FROM DUAL", 2, 'Vuln 4 injection reaches the flag and decoy rows'],
     ];
     foreach ($checks as [$sql, $min, $label]) {
         $stmt = oci_parse($conn, $sql);
-        oci_execute($stmt);
-        $row = oci_fetch_assoc($stmt);
+        $row = @oci_execute($stmt) ? oci_fetch_assoc($stmt) : false;
         $cnt = (int)($row['CNT'] ?? 0);
         check($cnt >= $min, "$label: OK ($cnt)", "$label: MISSING/LOW ($cnt)");
     }
+
+    $stmt = oci_parse($conn, "SELECT COUNT(*) AS cnt FROM ALL_TABLES WHERE table_name = 'PLSQL_VAULT'");
+    oci_execute($stmt);
+    check((int)oci_fetch_assoc($stmt)['CNT'] === 0,
+        'PLSQL_VAULT is out of reach of the app user (no shortcut from Vuln 1)',
+        'PLSQL_VAULT is readable by the app user, so Vuln 1 leaks Flag 4; run vault.sql');
 
     $stmt = oci_parse($conn, "SELECT credits FROM STUDENTS WHERE user_id = (SELECT user_id FROM USERS WHERE username='student1')");
     oci_execute($stmt);
@@ -202,7 +207,7 @@ $requiredFiles = [
     'search.php', 'store.php', 'partner_config.php', 'course_lookup.php',
     'profile.php', 'transcript.php', 'audit.php', 'admin.php',
     'secret_check.php', 'inc_head.php', 'inc_navbar.php', 'inc_footer.php', 'style.css', '.htaccess',
-    'database/schema.sql', 'database/seed.sql', 'database/fix_refs.sql', 'database/init_passwords.php',
+    'database/schema.sql', 'database/seed.sql', 'database/fix_refs.sql', 'database/vault.sql', 'database/init_passwords.php',
     'secure_versions/search_secure.php', 'secure_versions/store_secure.php',
     'secure_versions/partner_config_secure.php', 'secure_versions/admin_update_secure.php',
     'secure_versions/course_lookup_secure.php',

@@ -10,7 +10,7 @@ The challenge weaknesses in the main application are **intentional**. Do not
 
 - Keep the vulnerable behaviour in `search.php`, `store.php`,
   `partner_config.php`, `admin.php`, `course_lookup.php`, and the
-  `FN_COURSE_LOOKUP` function in `database/schema.sql`.
+  `FN_COURSE_LOOKUP` function in `database/vault.sql`.
 - Secure, remediated versions live in [`secure_versions/`](secure_versions/).
   If you want to show a fix, add or improve a file there, don't patch the main
   app.
@@ -41,7 +41,7 @@ each still yields a flag:
 pip install "requests>=2.31,<3"
 docker compose up -d --wait
 python tests/e2e_challenges.py
-python tests/e2e_portal.py    # ordinary portal pages (audit, transcript, timetable)
+python tests/e2e_portal.py    # ordinary portal pages (audit, transcript, timetable, no shortcut to Flag 4)
 ```
 
 `bash tests/reset_db.sh` checks `database/reset_db.sql`. It wipes and reseeds the

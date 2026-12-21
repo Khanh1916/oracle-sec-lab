@@ -42,6 +42,7 @@ PROMPT Next execution steps:
 PROMPT   sqlplus dbs401_user/dbs401_pass@localhost:1539/XEPDB1 @database/schema.sql
 PROMPT   sqlplus dbs401_user/dbs401_pass@localhost:1539/XEPDB1 @database/seed.sql
 PROMPT   sqlplus dbs401_user/dbs401_pass@localhost:1539/XEPDB1 @database/fix_refs.sql
+PROMPT   sqlplus sys/YOUR_PASSWORD@localhost:1539/XEPDB1 as sysdba @database/vault.sql dbs401_user
 PROMPT   php database/init_passwords.php
 
 COMMIT;

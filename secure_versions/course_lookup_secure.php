@@ -34,8 +34,8 @@
  *
  *   2. Use AUTHID CURRENT_USER (invoker's rights) so the function cannot read
  *      objects the caller is not entitled to, and grant EXECUTE narrowly.
- *   3. Keep secrets out of reach: the web/database role should not be able to
- *      read PLSQL_VAULT at all.
+ *   3. Keep secrets away from the function's owner: the app user already cannot
+ *      read PLSQL_VAULT, but with definer's rights the owner's access is what counts.
  *
  * This PHP simply calls the fixed function; the security lives in the database.
  */

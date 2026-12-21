@@ -12,7 +12,7 @@
  *   - On first activation it generates four flags, rewrites the Challenge 1
  *     fragments in the database (hex / reversed / base64, exactly as seeded),
  *     stores the Challenge 2 flag and the Challenge 3 halves in CONFIG_STORE,
- *     updates the Challenge 4 row in PLSQL_VAULT,
+ *     updates the Challenge 4 row in DBS401_VAULT.PLSQL_VAULT,
  *     and rewrites the baseline partner manifest's flag_part.
  *   - Generation runs once; the values persist in the database (and therefore
  *     survive restarts and container recreation while the volume lives).
@@ -127,19 +127,23 @@ if ($want && !$done) {
     $suffixHex   = bin2hex(substr($flag3, $half));
 
     // ---- Challenge 4: DBS401{...}, stored in PLSQL_VAULT --------------------
-    // Read only via PL/SQL injection in FN_COURSE_LOOKUP, so it lives in the DB
-    // and needs no environment plumbing. Update the CHALLENGE_4 row in place.
+    // The application user must not be able to read this flag, so the update runs
+    // as SYSTEM and the value is never copied into CONFIG_STORE.
     $flag4 = 'DBS401{' . rand_token(6) . '_' . rand_token(7) . '}';
-    $u = oci_parse($conn, "UPDATE PLSQL_VAULT SET secret_flag = :v WHERE label = 'CHALLENGE_4'");
-    oci_bind_by_name($u, ':v', $flag4);
-    oci_execute($u);
+    $sys = @oci_connect('SYSTEM', getenv('ORACLE_PASSWORD') ?: 'oracle', $tns, 'AL32UTF8');
+    $u = $sys ? oci_parse($sys, "UPDATE DBS401_VAULT.PLSQL_VAULT SET secret_flag = :v WHERE label = 'CHALLENGE_4'") : false;
+    if ($u) {
+        oci_bind_by_name($u, ':v', $flag4);
+    }
+    if (!$u || !@oci_execute($u) || oci_num_rows($u) !== 1) {
+        note('could not set the Challenge 4 flag (is ORACLE_PASSWORD right?); leaving it at its current value');
+    }
 
     cfg_put($conn, 'runtime_flag1', $flag1);
     cfg_put($conn, 'runtime_flag2', $flag2);
     cfg_put($conn, 'runtime_flag3', $flag3);
     cfg_put($conn, 'runtime_flag3_manifest_hex', $manifestHex);
     cfg_put($conn, 'runtime_flag3_suffix_hex', $suffixHex);
-    cfg_put($conn, 'runtime_flag4', $flag4);
     cfg_put($conn, 'runtime_flags_done', '1');
     oci_commit($conn);
     note('flags generated and persisted');

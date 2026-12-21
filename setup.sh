@@ -281,6 +281,9 @@ Import Schema & Seed Data:
   sqlplus ${ORA_USER}/${ORA_PASS}@localhost:1539/${ORA_SERVICE} @${APP_DIR}/database/seed.sql
   sqlplus ${ORA_USER}/${ORA_PASS}@localhost:1539/${ORA_SERVICE} @${APP_DIR}/database/fix_refs.sql
 
+Create the Challenge 4 Schema (as SYS, after the import):
+  sqlplus sys/${ORA_SYS_PASS}@localhost:1539/${ORA_SERVICE} as sysdba @${APP_DIR}/database/vault.sql ${ORA_USER}
+
 Generate Bcrypt Password Hashes:
   php ${APP_DIR}/database/init_passwords.php
 ──────────────────────────────────────────────────────────────

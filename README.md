@@ -143,6 +143,7 @@ oracle-sec-lab/
 ├── database/
 │   ├── schema.sql              # Oracle DDL schema definition
 │   ├── seed.sql                # Seed data, courses, enrollments & fragmented flags
+│   ├── vault.sql               # Challenge 4 schema: DBS401_VAULT (run as SYS after seed.sql)
 │   ├── fix_refs.sql            # Audit log foreign key alignment helper
 │   ├── init_passwords.php      # Password hash generator (bcrypt cost 12)
 │   ├── create_oracle_user.sql  # Creates the lab database user (run as SYSDBA)
@@ -228,7 +229,7 @@ The application features **4 core vulnerabilities** with multi-step CTF flags, a
 4. **Challenge 4 – Oracle PL/SQL Injection (`EXECUTE IMMEDIATE`):**
    * `course_lookup.php` passes the course code as a **bind variable**, yet the stored function `FN_COURSE_LOOKUP` builds its query by string concatenation inside `EXECUTE IMMEDIATE` — so the injection lands in PL/SQL, not at the PHP call site. Binding at the app boundary does not protect a vulnerable stored program.
    * The function returns a single value via `... INTO`, so a naive `UNION SELECT` against the decoy-laden `PLSQL_VAULT` raises `TOO_MANY_ROWS`; the attacker must return exactly one row.
-   * Flag 4 lives in `PLSQL_VAULT` (`label='CHALLENGE_4'`), reachable only through the vulnerable function.
+   * Flag 4 lives in `PLSQL_VAULT` (`label='CHALLENGE_4'`), owned by a separate schema (`DBS401_VAULT`). The app user can only execute the function, so the Challenge 1 injection does not reach it.
 
 ---
 
@@ -325,6 +326,9 @@ EOF
 # Import schema and seed data
 sqlplus dbs401_user/dbs401_pass@localhost:1539/XEPDB1 @database/schema.sql
 sqlplus dbs401_user/dbs401_pass@localhost:1539/XEPDB1 @database/seed.sql
+
+# Create the Challenge 4 schema (as sysdba)
+sqlplus sys/YOUR_SYS_PASSWORD@localhost:1539/XEPDB1 as sysdba @database/vault.sql dbs401_user
 
 # Generate bcrypt password hashes
 php database/init_passwords.php

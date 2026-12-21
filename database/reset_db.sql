@@ -29,7 +29,7 @@ TRUNCATE TABLE FAKE_FLAGS;
 TRUNCATE TABLE CONFIG_STORE;
 TRUNCATE TABLE ADMIN_SECRETS;
 TRUNCATE TABLE FLAGS;
-TRUNCATE TABLE PLSQL_VAULT;
+-- PLSQL_VAULT belongs to DBS401_VAULT; rerun vault.sql to restore it.
 
 -- Restart every identity column at 1. seed.sql relies on this: the seeded
 -- AUDIT_LOGS rows belong to user_id 1, which must be the admin again.
@@ -45,5 +45,6 @@ PROMPT Tables successfully cleared.
 PROMPT Next steps:
 PROMPT   sqlplus dbs401_user/dbs401_pass@localhost:1539/XEPDB1 @database/seed.sql
 PROMPT   sqlplus dbs401_user/dbs401_pass@localhost:1539/XEPDB1 @database/fix_refs.sql
+PROMPT   sqlplus sys/YOUR_PASSWORD@localhost:1539/XEPDB1 as sysdba @database/vault.sql dbs401_user
 PROMPT   php database/init_passwords.php
 PROMPT If RANDOMIZE_FLAGS=1, restart the web container to generate new flags.
