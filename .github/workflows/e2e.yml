@@ -58,6 +58,7 @@ jobs:
         run: |
           python tests/e2e_challenges.py
           python tests/e2e_portal.py
+          python tests/e2e_docs.py
 
       - name: Reset the database and solve the challenges again
         run: |

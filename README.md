@@ -75,9 +75,9 @@ A realistic academic portal with four intentional vulnerabilities (the screensho
 | **Database Engine** | Oracle Database XE 21c / 23c Free | Enterprise RDBMS running on Pluggable Database (`XEPDB1` / `FREEPDB1`) |
 | **Database Driver** | PHP OCI8 & Oracle Instant Client 21c | Native C-level Oracle Call Interface extension |
 | **Web Server** | Apache 2.4 (`mod_php`, `mod_rewrite`) | HTTP server with directory alias & access control |
-| **Operating System** | Ubuntu 20.04 / 22.04 / 24.04 LTS | Linux target environment |
+| **Operating System** | Ubuntu 22.04 / 24.04 LTS | Linux target environment |
 | **Exploit Tooling** | Python 3 (`requests`, `urllib3`) | Automated PoC exploits and flag assembly decoders |
-| **Security Standards** | OWASP Top 10 (A01: BAC, A03: Injection, A06: Supply Chain) | Realistic enterprise attack chains and secure remediations |
+| **Security Standards** | OWASP Top 10 (A01: BAC, A03: Injection, A08: Software & Data Integrity Failures) | Realistic enterprise attack chains and secure remediations |
 | **Containerization** | Docker & Docker Compose | One-command, cross-platform lab (no manual Oracle install) |
 | **Orchestration** | Kubernetes (optional) | Multi-tenant deployment: one isolated instance per student/team for CTF events |
 | **CI/CD** | GitHub Actions + GHCR | Runs the E2E tests on every push, then builds and publishes `ghcr.io/khanh1916/oracle-sec-lab-web` |
@@ -144,7 +144,7 @@ oracle-sec-lab/
 │   ├── schema.sql              # Oracle DDL schema definition
 │   ├── seed.sql                # Seed data, courses, enrollments & fragmented flags
 │   ├── vault.sql               # Challenge 4 schema: DBS401_VAULT (run as SYS after seed.sql)
-│   ├── fix_refs.sql            # Audit log foreign key alignment helper
+│   ├── fix_refs.sql            # Post-seed verification report (read-only integrity checks)
 │   ├── init_passwords.php      # Password hash generator (bcrypt cost 12)
 │   ├── create_oracle_user.sql  # Creates the lab database user (run as SYSDBA)
 │   ├── reset_db.sql            # Empties every table & restarts identities (then reseed)
@@ -153,7 +153,7 @@ oracle-sec-lab/
 │   ├── search_secure.php       # Patched Vuln 1 (Bind variables & character whitelist)
 │   ├── store_secure.php        # Patched Vuln 2 (Server-side positive quantity validation)
 │   ├── partner_config_secure.php # Patched Vuln 3A (Strict RBAC & approved URL allowlist)
-│   ├── admin_update_secure.php # Patched Vuln 3B (Update source allowlist & signature check)
+│   ├── admin_update_secure.php # Patched Vuln 3B (update-source allowlist; signature check noted as conceptual)
 │   ├── transcript_secure.php   # IDOR-protected transcript viewer
 │   ├── course_lookup_secure.php # Patched Vuln 4 (static SQL / bound EXECUTE IMMEDIATE)
 │   └── secret_check_secure.php # Parameterized secret verification API
@@ -187,6 +187,7 @@ oracle-sec-lab/
 ├── setup.sh                    # Automated VM installation & deployment script
 ├── tests/
 │   ├── e2e_challenges.py       # End-to-end test: all 4 challenges stay solvable, no shortcuts
+│   ├── e2e_docs.py             # Runs the documented payloads so the docs can't drift from the app
 │   ├── e2e_portal.py           # Regression test for the ordinary portal pages
 │   └── reset_db.sh             # Checks reset_db.sql (wipes & reseeds the lab)
 ├── CONTRIBUTING.md             # How to contribute (keep the vulns intentional)
@@ -280,7 +281,7 @@ The portal is wrapped in a modern app shell (purely cosmetic — no challenge lo
 ## Quick Start & Installation
 
 ### Prerequisites
-* **Operating System:** Ubuntu 20.04 / 22.04 / 24.04 LTS
+* **Operating System:** Ubuntu 22.04 / 24.04 LTS
 * **RAM:** Minimum 4GB (Oracle XE requires ~2GB)
 * **Storage:** Minimum 20GB free disk space
 * **Core Components:** Apache2, PHP 8.3+ with OCI8 extension, Oracle Database XE 21c (or Oracle 23c Free), Python 3.
@@ -366,6 +367,7 @@ The `tools/` directory provides utilities to verify, exploit, and decode challen
 php tools/verify_setup.php
 
 # 2. Automated Exploit for Challenge 3 (Supply Chain Poisoning)
+#    VM: target on port 80. On Docker add: --target-port 8080 --attacker-host host.docker.internal
 python3 tools/exploit_flag3_local.py --target-host 127.0.0.1 --target-port 80
 
 # 3. Decode & Assemble all CTF flags
@@ -381,7 +383,7 @@ Each vulnerable endpoint has a corresponding hardened implementation in `secure_
 | Vulnerable Endpoint | Secure Implementation | Defense Mechanisms Applied |
 |:---|:---|:---|
 | `search.php` | `secure_versions/search_secure.php` | Parameterized queries with bind variables (`:kw`), input length constraint, strict regex whitelist (`^[\p{L}\p{N}\s\-_.]+$`). |
-| `store.php` | `secure_versions/store_secure.php` | Server-side positive integer validation (`$qty > 0`), atomic credit verification. |
+| `store.php` | `secure_versions/store_secure.php` | Server-side positive-integer validation: rejects a quantity of 0 or less (`$qty > 0`). |
 | `partner_config.php` | `secure_versions/partner_config_secure.php` | Role-based authorization (`$_SESSION['role'] === 'admin'`), strict domain allowlist. |
 | `admin.php` | `secure_versions/admin_update_secure.php` | Update URL whitelist verification, rejection of untrusted third-party manifest payloads. |
 | `course_lookup.php` | `secure_versions/course_lookup_secure.php` | Fix the stored function: static SQL (no concatenation) or bound `EXECUTE IMMEDIATE ... USING`, invoker's rights. |

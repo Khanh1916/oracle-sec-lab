@@ -52,6 +52,6 @@ body:
         OS: Ubuntu 24.04
         Arch: x86_64
         Docker: 27.x / Compose v2.x
-        Image: ghcr.io/khanh1916/oracle-sec-lab-web:1.0.0 (or commit SHA)
+        Image: ghcr.io/khanh1916/oracle-sec-lab-web:1.2.2 (or commit SHA)
     validations:
       required: true

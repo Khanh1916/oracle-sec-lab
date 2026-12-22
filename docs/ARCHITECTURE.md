@@ -72,8 +72,8 @@
 │                                                                 │
 │  ┌───────────────┐  ┌───────────────┐  ┌───────────────────┐    │
 │  │ ADMIN_SECRETS │  │ CONFIG_STORE  │  │    FAKE_FLAGS     │    │
-│  │(flag3 primary │  │(flag1 part C  │  │(decoys for        │    │
-│  │ + fake keys)  │  │ flag3 suffix) │  │ all vulns)        │    │
+│  │(decoy keys    │  │(flag1 part C  │  │(decoys for        │    │
+│  │ only)         │  │ + update_url) │  │ all vulns)        │    │
 │  └───────────────┘  └───────────────┘  └───────────────────┘    │
 │                                                                 │
 │  ┌───────────────┐  ┌───────────────────────────────────────┐   │
@@ -151,7 +151,7 @@ Attacker Browser               search.php              Oracle DB
 ## 4. Vulnerability 2 – Business Logic (Negative Quantity) Data Flow
 
 ```
-+Attacker Browser               store.php               Oracle DB
+Attacker Browser               store.php               Oracle DB
       │                            │                      │
       │── POST quantity=-20000 ───►│                      │
       │                            │                      │
@@ -250,7 +250,6 @@ Oracle Database (dbs401_user schema)
 ├── FLAGS
 │   ├── FL1_PART_A (is_active=1)
 │   │   └── flag_part = "4442533430317B53514C5F"  ← hex("DBS401{SQL_")
-│   ├── FL_FAKE_01 (is_active=0)                  ← DECOY (inactive)
 │   └── FL_DECOY_B (is_active=1)                  ← DECOY (active, lures attacker)
 │
 ├── AUDIT_LOGS
@@ -283,7 +282,7 @@ Oracle Database (dbs401_user schema)
 ├── ENROLLMENTS
 │   └── (Standard academic records, ownership checks enforced)
 │
-├── FAKE_FLAGS (table)        ← FF001..FF005 decoys
+├── FAKE_FLAGS (table)        ← FF001..FF003 decoys
 ├── FLAG_ARCHIVE (table)      ← DECOY TABLE (looks like FLAGS)
 └── SYSTEM_HINTS (table)      ← indirect hints for CTF players
 ```
@@ -298,14 +297,19 @@ Oracle Database (dbs401_user schema)
 | dashboard.php | ✅ | ✅ | ✅ | None |
 | courses.php | ✅ (enroll/drop) | ✅ (view) | ✅ (view) | None (Secure) |
 | schedule.php | ✅ (own) | ✅ (view) | ✅ (view) | None (Secure) |
+| exams.php | ✅ (own) | ✅ (view) | ✅ (view) | None (Secure) |
+| attendance.php | ✅ (own) | ✅ (view) | ✅ (view) | None (Secure) |
 | grades.php | ❌ (redirect) | ✅ (grading) | ✅ (grading) | None (Secure) |
 | tuition.php | ✅ (own) | ✅ (view) | ✅ (view) | None (Secure) |
 | search.php | ✅ | ✅ | ✅ | **VULN 1** SQL Injection |
 | course_lookup.php | ✅ | ✅ | ✅ | **VULN 4** PL/SQL Injection |
 | profile.php | ✅ (own) | ✅ | ✅ | None |
+| notifications.php | ✅ (own) | ✅ (own) | ✅ (own) | None (Secure) |
 | store.php | ✅ | ✅ | ✅ | **VULN 2** Business Logic |
 | transcript.php | ✅ (own) | ✅ | ✅ | None (Secure) |
 | audit.php | ✅ (own) | ❌ | ✅ (all) | None (Secure) |
+| handbook.php | ✅ | ✅ | ✅ | None (Secure) |
+| support.php | ✅ | ✅ | ✅ | None (Secure) |
 | partner_config.php | ✅ (misconfigured) | ✅ | ✅ | **VULN 3A** Broken Access Control |
 | admin.php | ❌ | ❌ | ✅ | **VULN 3B** Supply Chain |
 | secret_check.php | ✅ | ✅ | ✅ | None (Legacy Decoy API) |
@@ -340,4 +344,4 @@ Oracle Database (dbs401_user schema)
 sudo ufw allow 80/tcp comment 'OracleSecLab HTTP'
 ```
 
-Oracle Database binds strictly to `localhost` (`127.0.0.1:1539`), preventing external database access from the LAN while maintaining complete isolation for the web security lab.
+Keep Oracle off the LAN. In Docker, port 1521 is published on `127.0.0.1` only (see `docker-compose.yml`), so only the host reaches the database. On a VM, bind the listener to `127.0.0.1` (or block 1539/1521 at the firewall): the lab deliberately ships a well-known SYS password, so a database reachable from the LAN would hand every flag to any player and bypass the challenges. Only the Apache portal (port 80 on a VM, 8080 on Docker) is meant to be reachable from the LAN.

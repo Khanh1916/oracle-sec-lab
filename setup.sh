@@ -3,7 +3,7 @@
 # OracleSecLab - setup.sh
 # Vulnerable Oracle Database Web Application Lab
 # =============================================================
-# Supports Ubuntu 20.04 / 22.04 / 24.04 LTS
+# Supports Ubuntu 22.04 / 24.04 LTS
 # Usage: sudo bash setup.sh
 # =============================================================
 # IMPORTANT:

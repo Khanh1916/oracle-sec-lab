@@ -280,13 +280,13 @@ sqlplus dbs401_user/dbs401_pass@localhost:1539/XEPDB1 @database/schema.sql
 sqlplus dbs401_user/dbs401_pass@localhost:1539/XEPDB1 @database/seed.sql
 ```
 
-### 6.4 Align Audit References
+### 6.4 Verify CTF References
 
 ```bash
 sqlplus dbs401_user/dbs401_pass@localhost:1539/XEPDB1 @database/fix_refs.sql
 ```
 
-> **Note:** This script synchronizes `admin_ref_id` references in the `ENROLLMENTS` table to point accurately to corresponding `AUDIT_LOGS` records.
+> **Note:** `fix_refs.sql` is read-only. It prints the CTF-related rows (`FLAGS`, `AUDIT_LOGS`, `CONFIG_STORE` private keys, `ENROLLMENTS` references and `STUDENTS`) so you can confirm the seed imported correctly. It changes no data.
 
 ### 6.5 Create the Challenge 4 Schema
 

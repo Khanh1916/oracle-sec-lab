@@ -4,8 +4,11 @@ Run the entire lab (Oracle Database + PHP/Apache portal) with a single command.
 No manual Oracle XE, Instant Client, or OCI8 installation required.
 
 > ⚠️ This is a **deliberately vulnerable** application. Run it only on an
-> isolated, private machine — never expose ports `8080` / `8081` / `1521` to
-> the public internet.
+> isolated, private machine. The portal (`8080`) and the baseline manifest
+> (`8081`) are published for players on your LAN; the database port `1521` is
+> bound to `127.0.0.1` only. Never expose any of these to the public internet,
+> and never republish `1521` on `0.0.0.0` — it ships a well-known SYS password,
+> so a LAN-reachable database would hand out every flag.
 
 ---
 
@@ -149,8 +152,9 @@ echo "SELECT config_key, config_value FROM DBS401_RUNTIME.RUNTIME_FLAGS;" \
 
 ## Connecting with external DB tools (optional)
 
-Port `1521` is published, so SQL Developer / DBeaver / `sqlplus` on your host can
-connect:
+Port `1521` is published on `127.0.0.1` only, so SQL Developer / DBeaver /
+`sqlplus` on the Docker host can connect (a tool on another machine needs an SSH
+tunnel; do not republish the port on `0.0.0.0`, that would expose the DB to the LAN):
 
 ```
 Host: localhost   Port: 1521   Service: FREEPDB1

@@ -78,9 +78,9 @@ Một cổng thông tin học vụ sát thực tế với bốn lỗ hổng ch�
 | **Hệ quản trị CSDL** | Oracle Database XE 21c / 23c Free | RDBMS doanh nghiệp chạy trên Pluggable Database (`XEPDB1` / `FREEPDB1`) |
 | **Trình điều khiển CSDL** | PHP OCI8 & Oracle Instant Client 21c | Tiện ích mở rộng Oracle Call Interface ở tầng C |
 | **Máy chủ web** | Apache 2.4 (`mod_php`, `mod_rewrite`) | Máy chủ HTTP với alias thư mục & kiểm soát truy cập |
-| **Hệ điều hành** | Ubuntu 20.04 / 22.04 / 24.04 LTS | Môi trường Linux mục tiêu |
+| **Hệ điều hành** | Ubuntu 22.04 / 24.04 LTS | Môi trường Linux mục tiêu |
 | **Công cụ khai thác** | Python 3 (`requests`, `urllib3`) | PoC khai thác tự động và bộ giải mã, ghép flag |
-| **Chuẩn bảo mật** | OWASP Top 10 (A01: BAC, A03: Injection, A06: Supply Chain) | Chuỗi tấn công sát thực tế và các bản vá an toàn |
+| **Chuẩn bảo mật** | OWASP Top 10 (A01: BAC, A03: Injection, A08: Software & Data Integrity Failures) | Chuỗi tấn công sát thực tế và các bản vá an toàn |
 | **Đóng gói** | Docker & Docker Compose | Lab một lệnh, đa nền tảng (không cần cài Oracle thủ công) |
 | **Điều phối** | Kubernetes (tùy chọn) | Triển khai đa phiên: mỗi sinh viên/đội một bản độc lập cho sự kiện CTF |
 | **CI/CD** | GitHub Actions + GHCR | Chạy kiểm thử E2E mỗi lần push, sau đó dựng và xuất bản image `ghcr.io/khanh1916/oracle-sec-lab-web` |
@@ -185,13 +185,14 @@ Thư mục `tools/` cung cấp tiện ích để xác minh, khai thác và giả
 php tools/verify_setup.php
 
 # 2. Khai thác tự động Thử thách 3 (đầu độc chuỗi cung ứng)
+#    VM: target cổng 80. Trên Docker thêm: --target-port 8080 --attacker-host host.docker.internal
 python3 tools/exploit_flag3_local.py --target-host 127.0.0.1 --target-port 80
 
 # 3. Giải mã & ghép toàn bộ flag CTF
 python3 tools/decode_helper.py --assemble
 ```
 
-Kho mã còn có bài kiểm thử đầu-cuối ([tests/e2e_challenges.py](tests/e2e_challenges.py)) tự dựng toàn bộ stack và khai thác cả bốn thử thách; CI chạy bài này tự động để bảo đảm các thử thách luôn có thể giải được.
+Kho mã còn có các bài kiểm thử đầu-cuối tự dựng toàn bộ stack: [tests/e2e_challenges.py](tests/e2e_challenges.py) khai thác cả bốn thử thách, còn [tests/e2e_docs.py](tests/e2e_docs.py) chạy đúng các payload in trong tài liệu. CI chạy tự động để bảo đảm thử thách luôn giải được và tài liệu không lệch khỏi ứng dụng.
 
 ---
 
@@ -202,7 +203,7 @@ Mỗi điểm vào có lỗ hổng đều có một bản cài đặt đã đư�
 | Điểm vào có lỗ hổng | Bản an toàn | Cơ chế phòng thủ áp dụng |
 |:---|:---|:---|
 | `search.php` | `secure_versions/search_secure.php` | Truy vấn tham số hóa với biến ràng buộc (`:kw`), giới hạn độ dài, danh sách trắng regex nghiêm ngặt. |
-| `store.php` | `secure_versions/store_secure.php` | Kiểm tra số nguyên dương phía máy chủ (`$qty > 0`), xác minh tín chỉ nguyên tử. |
+| `store.php` | `secure_versions/store_secure.php` | Kiểm tra số nguyên dương phía máy chủ, từ chối số lượng bằng 0 hoặc âm (`$qty > 0`). |
 | `partner_config.php` | `secure_versions/partner_config_secure.php` | Phân quyền theo vai trò (`$_SESSION['role'] === 'admin'`), danh sách trắng tên miền. |
 | `admin.php` | `secure_versions/admin_update_secure.php` | Danh sách trắng URL cập nhật, từ chối manifest bên thứ ba không tin cậy. |
 | `course_lookup.php` | `secure_versions/course_lookup_secure.php` | Sửa stored function: dùng SQL tĩnh (không nối chuỗi) hoặc `EXECUTE IMMEDIATE ... USING` có ràng buộc, quyền invoker. |

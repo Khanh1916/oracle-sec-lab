@@ -21,7 +21,12 @@ services:
       APP_USER: dbs401_user            # created automatically in FREEPDB1
       APP_USER_PASSWORD: dbs401_pass
     ports:
-      - "1521:1521"                    # optional: connect with SQL Developer / sqlplus
+      # Bound to localhost only: the DB carries the well-known SYS/SYSTEM password,
+      # so it must never be reachable from the LAN (that would leak every flag and
+      # bypass the challenges). Local tools (SQL Developer / sqlplus) still connect
+      # via localhost:1521. For a remote DB tool, tunnel over SSH instead of
+      # republishing this port on 0.0.0.0.
+      - "127.0.0.1:1521:1521"
     volumes:
       - oracle-data:/opt/oracle/oradata
     healthcheck:
