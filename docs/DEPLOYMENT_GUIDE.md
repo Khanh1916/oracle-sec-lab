@@ -114,7 +114,7 @@ sudo apt-get install -y libaio1t64 || sudo apt-get install -y libaio1   # 24.04 
 sudo alien --to-deb --scripts oracle-database-xe-21c-1.0-1.ol8.x86_64.rpm
 
 # Install generated DEB package (~10-20 minutes)
-sudo dpkg -i oracle-database-xe-21c_21.0-2_amd64.deb
+sudo dpkg -i oracle-database-xe-21c_*.deb
 
 # Resolve any missing package dependencies if prompted:
 sudo apt-get install -f
@@ -122,14 +122,18 @@ sudo apt-get install -f
 
 ### 4.3 Configure Oracle XE
 
+The lab uses listener port `1539`, while Oracle picks `1521` by default. The configure script does not ask for the port, so set it in its configuration file first:
+
 ```bash
+sudo sed -i 's/^LISTENER_PORT=.*/LISTENER_PORT=1539/' /etc/sysconfig/oracle-xe-21c.conf
+grep LISTENER_PORT /etc/sysconfig/oracle-xe-21c.conf   # must print LISTENER_PORT=1539
+
 sudo /etc/init.d/oracle-xe-21c configure
 ```
 
 Specify values when prompted:
 * **Oracle Database XE password:** `oracle` (or your preferred admin password; record this for database creation).
 * **Confirm password:** `oracle`
-* **Listener Port:** `1539` (or press Enter to retain the default).
 
 ### 4.4 Set System Environment Variables
 
@@ -306,6 +310,17 @@ php database/init_passwords.php
 
 ✅ **Verification:** Output should display `"Updated password for: admin"`, `"Updated password for: student1"`, etc.
 
+> **Note:** Random flags per instance (`RANDOMIZE_FLAGS=1`) exist only in the Docker and Kubernetes setups. A VM always uses the committed flags.
+
+### 6.7 Upgrade a Database from v1.0.0 (Only for Existing Installations)
+
+A database that was created by v1.0.0 lacks the notification, exam and attendance tables and the Challenge 4 schema. Both scripts keep the existing data:
+
+```bash
+sqlplus dbs401_user/dbs401_pass@localhost:1539/XEPDB1 @database/upgrade_v1.0.0.sql
+sqlplus sys/oracle@localhost:1539/XEPDB1 as sysdba @database/vault.sql dbs401_user
+```
+
 ---
 
 ## STEP 7 – Web Application Deployment
@@ -342,8 +357,36 @@ CONF'
 # Enable configuration and rewrite module
 sudo a2enconf dbs401
 sudo a2enmod rewrite
-sudo systemctl reload apache2
+
+# Keep idle sessions for one hour, like SESSION_LIFETIME in config.php
+echo "session.gc_maxlifetime = 3600" | sudo tee /etc/php/8.3/apache2/conf.d/99-dbs401.ini
+sudo systemctl restart apache2
 ```
+
+Challenge 3 also needs the baseline partner server on port `8081`:
+
+```bash
+sudo apt-get install -y nginx
+sudo mkdir -p /var/www/partner-api
+sudo cp docker/partner-api/manifest.json /var/www/partner-api/
+
+sudo tee /etc/nginx/sites-available/partner-simulation > /dev/null << 'CONF'
+server {
+    listen 8081;
+    root /var/www/partner-api;
+    index manifest.json;
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
+CONF
+
+sudo ln -sf /etc/nginx/sites-available/partner-simulation /etc/nginx/sites-enabled/
+sudo rm -f /etc/nginx/sites-enabled/default   # it would take port 80 from Apache
+sudo systemctl restart nginx
+```
+
+✅ **Verification:** `curl http://127.0.0.1:8081/manifest.json` prints a manifest with version `3.0.5`.
 
 ---
 
@@ -367,7 +410,7 @@ sudo systemctl reload apache2
 ```bash
 # Test Student Search Endpoint (Vulnerability 1)
 curl -s "http://127.0.0.1/dbs401-oracle-app/search.php?q=Nguyen" \
-     -b "DBS401_SESSION=<COOKIE_VALUE>" | grep -i "student_id"
+     -b "DBS401_SESSION=<COOKIE_VALUE>" | grep "Nguyen Van An"
 
 # Test Store Endpoint Negative Quantity Processing (Vulnerability 2)
 curl -s -X POST "http://127.0.0.1/dbs401-oracle-app/store.php" \
@@ -450,9 +493,13 @@ Once the host LAN IP is identified (e.g. `192.168.1.150`), access the portal fro
 http://192.168.1.150/dbs401-oracle-app
 ```
 
-> **Firewall Note:** Ensure the Ubuntu host firewall allows inbound HTTP traffic on port 80:
+> **Firewall Note:** Players need the portal on port 80 and the partner manifest on port 8081 (Challenge 3). Block the Oracle ports: the SYS password is well known, and anyone who can reach the database can read every flag.
 > ```bash
 > sudo ufw allow 80/tcp comment 'OracleSecLab HTTP'
+> sudo ufw allow 8081/tcp comment 'OracleSecLab partner manifest'
+> sudo ufw deny 1539/tcp comment 'Oracle listener'
+> sudo ufw deny 5500/tcp comment 'Oracle EM Express'
+> sudo ufw status   # "inactive" means that no rule applies: allow SSH if you use it, then run "sudo ufw enable"
 > ```
 
 ---

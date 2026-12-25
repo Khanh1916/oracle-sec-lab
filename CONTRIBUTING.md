@@ -41,9 +41,13 @@ each still yields a flag:
 pip install "requests>=2.31,<3"
 docker compose up -d --wait
 python tests/e2e_challenges.py
-python tests/e2e_portal.py    # ordinary portal pages (audit, transcript, timetable)
-python tests/e2e_docs.py      # the payloads printed in docs/ run against the live app
+python tests/e2e_portal.py      # ordinary portal pages (audit, transcript, grading, ...)
+python tests/e2e_docs.py        # the payloads printed in docs/ run against the live app
+bash tests/secure_versions.sh   # the patched pages in secure_versions/
 ```
+
+The challenges stay solved afterwards: `student1` is rich and `update_url` points to
+the test's own server. `docker compose down -v` gives you a fresh lab.
 
 `bash tests/reset_db.sh` checks `database/reset_db.sql`. It wipes and reseeds the
 running lab, so don't use it on an instance people are playing on.

@@ -8,12 +8,18 @@
  *   - Vuln 2: store.php Negative Quantity / Credits Manipulation
  *   - Vuln 3: partner_config.php Broken Access Control + admin.php Supply Chain trigger
  *
- * CLI Execution: php tools/verify_setup.php
+ * CLI Execution: php tools/verify_setup.php   (exit status 1 if a critical check fails)
  * ⚠️ Restrict or remove this file in public CTF competitive environments.
  */
 
 $isCli = (php_sapi_name() === 'cli');
 $baseDir = dirname(__DIR__);
+
+// Load it before the first output: config.php starts a session.
+$configPath = $baseDir . '/config.php';
+if (file_exists($configPath)) {
+    require_once $configPath;
+}
 
 function out(string $msg, string $level = 'info'): void {
     global $isCli;
@@ -77,22 +83,20 @@ if (!$isCli) echo "</div>";
 if (!$isCli) echo "<div class='section'><h2>2. App Config & Oracle</h2>";
 else out("═══ App Config & Oracle ═══", 'head');
 
-$configPath = $baseDir . '/config.php';
 check(file_exists($configPath), 'config.php: FOUND', 'config.php: MISSING');
 
 $conn = null;
 if (file_exists($configPath) && extension_loaded('oci8')) {
-    require_once $configPath;
     check(in_array(DB_SERVICE, ['XEPDB1', 'FREE', 'FREEPDB1'], true), 'DB_SERVICE: ' . DB_SERVICE, 'DB_SERVICE unexpected: ' . DB_SERVICE, false);
     check(APP_VERSION === '3.1.0', 'APP_VERSION: 3.1.0', 'APP_VERSION should be 3.1.0 for Vuln 3 version_compare');
     check(DEFAULT_UPDATE_URL === 'http://127.0.0.1:8081/manifest.json',
         'DEFAULT_UPDATE_URL: baseline partner manifest',
         'DEFAULT_UPDATE_URL mismatch');
 
-    $conn = @getDbConnection();
+    $conn = @oci_connect(DB_USER, DB_PASS, DB_TNS, DB_CHARSET);   // getDbConnection() would end the script
     check((bool)$conn,
         'Oracle connection: SUCCESS (' . DB_USER . '@' . DB_HOST . ':' . DB_PORT . '/' . DB_SERVICE . ')',
-        'Oracle connection: FAILED');
+        'Oracle connection: FAILED (' . (oci_error()['message'] ?? 'no error message') . ')');
 } else {
     out('Oracle connection: SKIPPED (missing config or OCI8)', 'warn');
     $warnCount++;
@@ -107,7 +111,8 @@ else out("═══ Database Tables ═══", 'head');
 $requiredTables = [
     'USERS', 'STUDENTS', 'COURSES', 'ENROLLMENTS', 'AUDIT_LOGS',
     'FLAGS', 'ADMIN_SECRETS', 'CONFIG_STORE', 'FAKE_FLAGS',
-    'SYSTEM_HINTS', 'FLAG_ARCHIVE'
+    'SYSTEM_HINTS', 'FLAG_ARCHIVE',
+    'NOTIFICATIONS', 'NOTIFICATION_READS', 'EXAMS', 'ATTENDANCE',
 ];
 
 if ($conn) {
@@ -204,13 +209,17 @@ else out("═══ File Structure ═══", 'head');
 $requiredFiles = [
     'config.php', 'index.php', 'login.php', 'logout.php',
     'dashboard.php', 'courses.php', 'schedule.php', 'grades.php', 'tuition.php',
+    'exams.php', 'attendance.php', 'notifications.php', 'handbook.php', 'support.php',
     'search.php', 'store.php', 'partner_config.php', 'course_lookup.php',
     'profile.php', 'transcript.php', 'audit.php', 'admin.php',
-    'secret_check.php', 'inc_head.php', 'inc_navbar.php', 'inc_footer.php', 'style.css', '.htaccess',
-    'database/schema.sql', 'database/seed.sql', 'database/fix_refs.sql', 'database/vault.sql', 'database/init_passwords.php',
+    'secret_check.php', 'inc_head.php', 'inc_navbar.php', 'inc_footer.php', 'lang.php', 'style.css', '.htaccess',
+    'database/schema.sql', 'database/schema_portal.sql', 'database/seed.sql', 'database/seed_portal.sql',
+    'database/fix_refs.sql', 'database/vault.sql', 'database/reset_db.sql', 'database/init_passwords.php',
+    'database/apply_dynamic_flags.php',
     'secure_versions/search_secure.php', 'secure_versions/store_secure.php',
     'secure_versions/partner_config_secure.php', 'secure_versions/admin_update_secure.php',
-    'secure_versions/course_lookup_secure.php',
+    'secure_versions/course_lookup_secure.php', 'secure_versions/course_lookup_secure.sql',
+    'secure_versions/transcript_secure.php', 'secure_versions/secret_check_secure.php',
     'tools/exploit_flag3_local.py', 'tools/decode_helper.py',
     'setup.sh', 'docs/ANSWER_KEY.md', 'README.md', 'LICENSE',
 ];
@@ -260,3 +269,4 @@ else out("⚠️  Critical issue(s) found.", 'warn');
 
 if ($conn) oci_close($conn);
 if (!$isCli) echo "</div></body></html>";
+exit($failCount > 0 ? 1 : 0);

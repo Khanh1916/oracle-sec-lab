@@ -93,6 +93,7 @@ include __DIR__ . '/inc_head.php';
         .class-code { font-weight: 700; color: var(--secondary); display: block; }
         .class-room { color: var(--primary); font-weight: 600; font-size: 0.75rem; margin-top: 2px; display: block; }
         .class-teacher { color: var(--muted); font-size: 0.72rem; margin-top: 2px; display: block; }
+        @media (max-width: 768px) { .timetable { display: block; overflow-x: auto; } }
     </style>
 </head>
 <body>
@@ -136,7 +137,7 @@ include __DIR__ . '/inc_head.php';
                             <?php foreach ($scheduleGrid[$day][$sNum] as $cls): ?>
                             <div class="class-box">
                                 <span class="class-code"><?= htmlspecialchars($cls['code']) ?></span>
-                                <span style="color:#333;font-size:0.75rem;"><?= htmlspecialchars(substr($cls['name'], 0, 22)) ?>...</span>
+                                <span style="color:#333;font-size:0.75rem;"><?= htmlspecialchars(mb_strimwidth($cls['name'], 0, 25, '...', 'UTF-8')) ?></span>
                                 <span class="class-room"><i class="ri-map-pin-line"></i> <?= htmlspecialchars($cls['room']) ?></span>
                                 <span class="class-teacher"><i class="ri-user-line"></i> <?= htmlspecialchars($cls['teacher']) ?></span>
                             </div>

@@ -23,9 +23,30 @@ define('APP_VERSION', '3.1.0'); // Consistent with seed.sql and setup.sh for ver
 define('DEFAULT_UPDATE_URL', 'http://127.0.0.1:8081/manifest.json');
 define('APP_DEBUG',   false);  // Set true only for local dev
 
+// PHP errors go to the server log. On the page they would show file paths and SQL.
+ini_set('display_errors', APP_DEBUG ? '1' : '0');
+ini_set('log_errors', '1');
+
 // Session settings
 define('SESSION_NAME',     'DBS401_SESSION');
 define('SESSION_LIFETIME', 3600);
+
+// The pages expect plain string parameters. Drop arrays (?q[]=x), so they count as
+// missing instead of ending in a TypeError. Only grades.php posts one: scores[...].
+$_GET    = array_filter($_GET, 'is_string');
+$_COOKIE = array_filter($_COOKIE, 'is_string');
+$_POST   = array_filter($_POST, fn($v, $k) => is_string($v) || $k === 'scores', ARRAY_FILTER_USE_BOTH);
+
+/** Stop the request with a plain error page when Oracle cannot answer. */
+function dbUnavailable(string $error): never {
+    error_log('[DBS401] DB connection failed: ' . $error);
+    http_response_code(503);
+    die('<div style="color:red;font-family:monospace;padding:20px;">
+         <b>Database connection failed.</b><br>
+         Please ensure Oracle Database is running and OCI8 is loaded.<br>
+         Error: ' . htmlspecialchars($error) . '
+         </div>');
+}
 
 /**
  * Get Oracle DB connection (singleton per request).
@@ -37,23 +58,40 @@ function getDbConnection(): mixed {
     if ($conn === null) {
         $conn = oci_pconnect(DB_USER, DB_PASS, DB_TNS, DB_CHARSET);
         if (!$conn) {
-            $e = oci_error();
-            error_log('[DBS401] DB connection failed: ' . $e['message']);
-            die('<div style="color:red;font-family:monospace;padding:20px;">
-                 <b>Database connection failed.</b><br>
-                 Please ensure Oracle Database is running and OCI8 is loaded.<br>
-                 Error: ' . htmlspecialchars($e['message']) . '
-                 </div>');
+            dbUnavailable(oci_error()['message']);
         }
     }
     return $conn;
 }
 
 /**
+ * Is somebody logged in, with an account that still exists and is active? Asking the
+ * database on every request makes "Toggle Status" and "Delete" in the admin panel
+ * work at once. Otherwise they would wait for the user's session to expire.
+ */
+function isLoggedIn(): bool {
+    if (empty($_SESSION['user_id'])) {
+        return false;
+    }
+    $uid  = (int)$_SESSION['user_id'];
+    $stmt = oci_parse(getDbConnection(), "SELECT 1 FROM USERS WHERE user_id = :b_uid AND status = 'active'");
+    oci_bind_by_name($stmt, ':b_uid', $uid);
+    if (!@oci_execute($stmt)) {   // a database problem is no reason to log anyone out
+        dbUnavailable(oci_error($stmt)['message']);
+    }
+    if (oci_fetch_row($stmt)) {
+        return true;
+    }
+    $_SESSION = [];
+    session_destroy();
+    return false;
+}
+
+/**
  * Redirect anonymous visitors to the login page.
  */
 function requireLogin(): void {
-    if (empty($_SESSION['user_id'])) {
+    if (!isLoggedIn()) {
         header('Location: ' . APP_BASE . '/login.php');
         exit;
     }
@@ -75,13 +113,16 @@ function getStudentByUserId($conn, int $userId): ?array {
 }
 
 /**
- * Log user action to AUDIT_LOGS
+ * Log user action to AUDIT_LOGS. Each value is cut to its column size (in bytes, never
+ * inside a character): a long User-Agent must not make Oracle reject the whole row.
  */
 function logAction(int|null $userId, string $action, string $metaNote = ''): void {
     try {
         $conn = getDbConnection();
-        $ip   = $_SERVER['REMOTE_ADDR']    ?? 'unknown';
-        $ua   = $_SERVER['HTTP_USER_AGENT'] ?? 'unknown';
+        $action   = mb_strcut($action, 0, 128, 'UTF-8');
+        $ip       = mb_strcut($_SERVER['REMOTE_ADDR']     ?? 'unknown', 0, 45, 'UTF-8');
+        $ua       = mb_strcut($_SERVER['HTTP_USER_AGENT'] ?? 'unknown', 0, 256, 'UTF-8');
+        $metaNote = mb_strcut($metaNote, 0, 1024, 'UTF-8');
         $sql  = "INSERT INTO AUDIT_LOGS (user_id, action, ip_address, user_agent, metadata_note)
                  VALUES (" . ($userId ?? 'NULL') . ", :act, :ip, :ua, :meta)";
         $stmt = oci_parse($conn, $sql);
@@ -90,7 +131,9 @@ function logAction(int|null $userId, string $action, string $metaNote = ''): voi
         oci_bind_by_name($stmt, ':ip',   $ip);
         oci_bind_by_name($stmt, ':ua',   $ua);
         oci_bind_by_name($stmt, ':meta', $metaNote);
-        oci_execute($stmt);
+        if (!@oci_execute($stmt)) {
+            error_log('[DBS401] logAction failed: ' . oci_error($stmt)['message']);
+        }
     } catch (Exception $e) {
         error_log('[DBS401] logAction failed: ' . $e->getMessage());
     }
@@ -210,7 +253,9 @@ function dowLabel(string $ymd): string {
     return t('dow.' . date('N', $ts)); // date('N'): 1=Mon .. 7=Sun
 }
 
-// Start session
+// Start session. PHP may delete session files idle for longer than gc_maxlifetime
+// (24 minutes by default), so raise it to the lifetime promised to the cookie.
+ini_set('session.gc_maxlifetime', (string)SESSION_LIFETIME);
 session_name(SESSION_NAME);
 session_set_cookie_params([
     'lifetime' => SESSION_LIFETIME,

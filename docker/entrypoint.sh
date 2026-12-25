@@ -4,6 +4,8 @@
 # Waits for Oracle, imports schema + seed on first run, then
 # generates bcrypt password hashes. Idempotent: existing data
 # (and student progress) is preserved across restarts.
+# An import that was cut short is started over, and a database
+# from an older version gets the tables it lacks.
 # =============================================================
 set -e
 
@@ -26,30 +28,72 @@ until echo "SELECT 1 FROM DUAL;" | sqlplus -s -L "$CONN" >/dev/null 2>&1; do
 done
 echo "[entrypoint] Database reachable."
 
-# Does the schema already exist? (USERS table owned by the app user)
-EXISTS=$(echo "SET HEADING OFF FEEDBACK OFF PAGESIZE 0;
-SELECT COUNT(*) FROM USER_TABLES WHERE TABLE_NAME='USERS';" \
-    | sqlplus -s -L "$CONN" | tr -d '[:space:]')
+# Run SQL from stdin as the app user. The first error stops the container.
+run_sql() {
+    { printf 'WHENEVER OSERROR EXIT FAILURE ROLLBACK\nWHENEVER SQLERROR EXIT FAILURE ROLLBACK\n'; cat; } \
+        | sqlplus -s -L "$CONN" \
+        || { echo "[entrypoint] ERROR: the SQL above failed. Start the container again to retry."; exit 1; }
+}
+import() {
+    echo "[entrypoint] Importing $1 ..."
+    run_sql <<< "@${APP_DIR}/database/$1"
+}
 
-if [ "$EXISTS" = "0" ]; then
-    echo "[entrypoint] First run: importing schema.sql ..."
-    sqlplus -s -L "$CONN" @"${APP_DIR}/database/schema.sql"
-    echo "[entrypoint] Importing seed.sql ..."
-    sqlplus -s -L "$CONN" @"${APP_DIR}/database/seed.sql"
+# Print the number that a query of the app user returns.
+number() {
+    local n
+    n=$(printf 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0\n%s;\n' "$1" | sqlplus -s -L "$CONN" \
+        | grep -xE '[[:space:]]*[0-9]+[[:space:]]*' | tail -n 1 | tr -d '[:space:]')
+    [ -n "$n" ] || { echo "[entrypoint] ERROR: the database did not answer: $1" >&2; exit 1; }
+    echo "$n"
+}
+has_table() {
+    local n
+    n=$(number "SELECT COUNT(*) FROM USER_TABLES WHERE TABLE_NAME = '$1'") || exit 1
+    [ "$n" != "0" ]
+}
+
+# How many accounts can somebody log in with? The passwords are the last step of the
+# import, so 0 means that it never ran or never finished.
+ACCOUNTS=0
+if has_table USERS; then
+    ACCOUNTS=$(number "SELECT COUNT(*) FROM USERS WHERE password_hash NOT LIKE '%placeholder%'")
+fi
+
+if [ "$ACCOUNTS" = "0" ]; then
+    if has_table USERS; then
+        echo "[entrypoint] Tables found, but no usable account (interrupted import?). Importing again ..."
+        TABLES=$(sed -n "s/^CREATE TABLE \([A-Z_]*\).*/'\1'/p" "${APP_DIR}"/database/schema*.sql | paste -sd,)
+        # The session of a killed container can hold its locks for a few more seconds.
+        run_sql <<SQL
+ALTER SESSION SET DDL_LOCK_TIMEOUT = 60;
+BEGIN
+    FOR t IN (SELECT table_name FROM USER_TABLES WHERE table_name IN (${TABLES})) LOOP
+        EXECUTE IMMEDIATE 'DROP TABLE ' || t.table_name || ' CASCADE CONSTRAINTS PURGE';
+    END LOOP;
+END;
+/
+SQL
+    fi
+    import schema.sql
+    import seed.sql
     echo "[entrypoint] Generating bcrypt password hashes ..."
     php "${APP_DIR}/database/init_passwords.php"
     echo "[entrypoint] Database initialization complete."
 else
-    echo "[entrypoint] Schema already present (USERS table found) - skipping import."
+    echo "[entrypoint] Database already initialized - skipping import."
+    # The upgrade commits its rows at the very end: without rows it never ran or was cut short.
+    if ! has_table NOTIFICATIONS || [ "$(number "SELECT COUNT(*) FROM NOTIFICATIONS")" = "0" ]; then
+        echo "[entrypoint] This database was created by v1.0.0. Adding the tables it lacks ..."
+        import upgrade_v1.0.0.sql
+    fi
 fi
 
 # Challenge 4 lives in its own schema, so the app user cannot read Flag 4 directly.
 # Databases created before vault.sql existed are migrated here.
-VAULT=$(echo "SET HEADING OFF FEEDBACK OFF PAGESIZE 0;
-SELECT COUNT(*) FROM USER_SYNONYMS WHERE SYNONYM_NAME='FN_COURSE_LOOKUP';" \
-    | sqlplus -s -L "$CONN" | tr -d '[:space:]')
+VAULT=$(number "SELECT COUNT(*) FROM USER_SYNONYMS WHERE SYNONYM_NAME = 'FN_COURSE_LOOKUP'")
 
-if [ "$EXISTS" = "0" ] || [ "$VAULT" = "0" ]; then
+if [ "$ACCOUNTS" = "0" ] || [ "$VAULT" = "0" ]; then
     echo "[entrypoint] Creating the Challenge 4 vault ..."
     if ! sqlplus -s -L "SYSTEM/${ORACLE_PASSWORD}@${DB}" @"${APP_DIR}/database/vault.sql" "$DB_USER"; then
         echo "[entrypoint] ERROR: could not create the Challenge 4 vault. ORACLE_PASSWORD on the"

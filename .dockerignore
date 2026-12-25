@@ -4,3 +4,9 @@ oracle-data
 **/*.log
 scratchpad
 .github
+.claude
+.idea
+.vscode
+.env
+refresh-contributors
+**/__pycache__

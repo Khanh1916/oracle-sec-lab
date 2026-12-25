@@ -1,0 +1,24 @@
+# Only the web pod of the same namespace may connect to Oracle. Every instance
+# has the same well-known database passwords, so without this any pod in the
+# cluster could log in to the database of another team.
+# Needs a network plugin that enforces NetworkPolicy; others ignore it silently.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: oracle
+  labels:
+    app.kubernetes.io/part-of: oracle-sec-lab
+    app.kubernetes.io/component: database
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: database
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:               # no namespaceSelector: this namespace only
+            matchLabels:
+              app.kubernetes.io/component: web
+      ports:
+        - protocol: TCP
+          port: 1521

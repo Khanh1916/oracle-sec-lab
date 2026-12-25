@@ -61,6 +61,12 @@ services:
       - "8081:8081"                    # baseline partner manifest server
     extra_hosts:
       - "host.docker.internal:host-gateway"  # lets the target reach an attacker server on the host (Challenge 3)
+    healthcheck:                       # Apache starts after the import, so "healthy" means ready to play
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/dbs401-oracle-app/login.php"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 300s
 
 volumes:
   oracle-data:

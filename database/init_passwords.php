@@ -9,6 +9,12 @@
  * Usage: php init_passwords.php
  */
 
+/** Print an error and exit with a failure status, so that the caller notices. */
+function fail(string $message): never {
+    fwrite(STDERR, "ERROR: $message\n");
+    exit(1);
+}
+
 // Honour env vars when present (Docker), else original VM defaults.
 $tns = sprintf(
     '(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=%s)(PORT=%s))(CONNECT_DATA=(SERVICE_NAME=%s)))',
@@ -19,10 +25,9 @@ $tns = sprintf(
 $dbUser = getenv('DB_USER') ?: 'dbs401_user';
 $dbPass = getenv('DB_PASS') ?: 'dbs401_pass';
 
-$conn = oci_connect($dbUser, $dbPass, $tns, 'AL32UTF8');
+$conn = @oci_connect($dbUser, $dbPass, $tns, 'AL32UTF8');
 if (!$conn) {
-    $e = oci_error();
-    die("Connection failed: " . $e['message'] . "\n");
+    fail('connection failed: ' . oci_error()['message']);
 }
 
 $accounts = [
@@ -33,16 +38,27 @@ $accounts = [
     'student3' => 'Student@123',
 ];
 
+$updated = 0;
 foreach ($accounts as $username => $plainPassword) {
     $hash = password_hash($plainPassword, PASSWORD_BCRYPT, ['cost' => 12]);
     $sql  = "UPDATE USERS SET password_hash = :h WHERE username = :u";
     $stmt = oci_parse($conn, $sql);
     oci_bind_by_name($stmt, ':h', $hash);
     oci_bind_by_name($stmt, ':u', $username);
-    oci_execute($stmt);
+    if (!@oci_execute($stmt, OCI_NO_AUTO_COMMIT)) {   // commit all accounts together
+        fail("cannot update $username: " . oci_error($stmt)['message']);
+    }
+    if (oci_num_rows($stmt) === 0) {
+        echo "Skipped, no such account: $username\n";
+        continue;
+    }
     echo "Updated password for: $username\n";
+    $updated++;
+}
+if ($updated === 0) {
+    fail('no demo account found. Import database/seed.sql first.');
 }
 
 oci_commit($conn);
 oci_close($conn);
-echo "Done. All passwords updated.\n";
+echo "Done. $updated passwords updated.\n";

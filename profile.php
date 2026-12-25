@@ -6,6 +6,9 @@ $conn   = getDbConnection();
 $userId = (int)$_SESSION['user_id'];
 $role   = $_SESSION['role'];
 
+// Column sizes in STUDENTS. Oracle counts bytes, so accented letters take 2 or 3.
+const CONTACT_LIMITS = ['email' => 128, 'phone' => 20, 'address' => 256];
+
 // ---- Handle updates (Post/Redirect/Get) ------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
@@ -17,6 +20,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $address = trim($_POST['address'] ?? '');
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $flash = ['type' => 'danger', 'msg' => t('p.msg_email')];
+        } elseif (strlen($email) > CONTACT_LIMITS['email']) {
+            $flash = ['type' => 'danger', 'msg' => tf('p.msg_toolong_fmt', t('db.f_email'))];
+        } elseif (strlen($phone) > CONTACT_LIMITS['phone']) {
+            $flash = ['type' => 'danger', 'msg' => tf('p.msg_toolong_fmt', t('p.phone'))];
+        } elseif (strlen($address) > CONTACT_LIMITS['address']) {
+            $flash = ['type' => 'danger', 'msg' => tf('p.msg_toolong_fmt', t('p.address'))];
         } else {
             $sql  = "UPDATE STUDENTS SET email = :em, phone = :ph, address = :ad WHERE user_id = :p_uid";
             $stmt = oci_parse($conn, $sql);
@@ -24,9 +33,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             oci_bind_by_name($stmt, ':ph',  $phone);
             oci_bind_by_name($stmt, ':ad',  $address);
             oci_bind_by_name($stmt, ':p_uid', $userId);
-            oci_execute($stmt);
-            logAction($userId, 'PROFILE_UPDATE', 'contact details');
-            $flash = ['type' => 'success', 'msg' => t('p.msg_contact_ok')];
+            if (oci_execute($stmt)) {
+                logAction($userId, 'PROFILE_UPDATE', 'contact details');
+                $flash = ['type' => 'success', 'msg' => t('p.msg_contact_ok')];
+            } else {
+                $flash = ['type' => 'danger', 'msg' => t('p.msg_save_fail')];
+            }
         }
     } elseif ($action === 'change_password') {
         $current = (string)($_POST['current_password'] ?? '');
@@ -51,9 +63,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = oci_parse($conn, $sql);
             oci_bind_by_name($stmt, ':h',   $hash);
             oci_bind_by_name($stmt, ':p_uid', $userId);
-            oci_execute($stmt);
-            logAction($userId, 'PASSWORD_CHANGE', '');
-            $flash = ['type' => 'success', 'msg' => t('p.msg_pw_ok')];
+            if (oci_execute($stmt)) {
+                logAction($userId, 'PASSWORD_CHANGE', '');
+                $flash = ['type' => 'success', 'msg' => t('p.msg_pw_ok')];
+            } else {
+                $flash = ['type' => 'danger', 'msg' => t('p.msg_save_fail')];
+            }
         }
     }
 
@@ -140,15 +155,15 @@ include __DIR__ . '/inc_head.php';
                     <input type="hidden" name="action" value="update_contact">
                     <div class="form-group">
                         <label for="email"><?= t('db.f_email') ?></label>
-                        <input type="email" id="email" name="email" value="<?= htmlspecialchars($p['EMAIL'] ?? '') ?>">
+                        <input type="email" id="email" name="email" maxlength="<?= CONTACT_LIMITS['email'] ?>" value="<?= htmlspecialchars($p['EMAIL'] ?? '') ?>">
                     </div>
                     <div class="form-group">
                         <label for="phone"><?= t('p.phone') ?></label>
-                        <input type="text" id="phone" name="phone" value="<?= htmlspecialchars($p['PHONE'] ?? '') ?>">
+                        <input type="text" id="phone" name="phone" maxlength="<?= CONTACT_LIMITS['phone'] ?>" value="<?= htmlspecialchars($p['PHONE'] ?? '') ?>">
                     </div>
                     <div class="form-group">
                         <label for="address"><?= t('p.address') ?></label>
-                        <input type="text" id="address" name="address" value="<?= htmlspecialchars($p['ADDRESS'] ?? '') ?>">
+                        <input type="text" id="address" name="address" maxlength="<?= CONTACT_LIMITS['address'] ?>" value="<?= htmlspecialchars($p['ADDRESS'] ?? '') ?>">
                     </div>
                     <button type="submit" class="btn btn-primary"><?= t('p.save') ?></button>
                 </form>

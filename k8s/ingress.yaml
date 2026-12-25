@@ -1,16 +1,15 @@
 # OPTIONAL — only for the multi-team pattern. Gives each namespace its own
-# hostname, e.g. team01.oraclelab.local, team02.oraclelab.local, ...
-# Requires an ingress controller (e.g. ingress-nginx). Edit the host per team,
-# or template it in your per-team overlay. Not part of kustomization.yaml.
+# hostnames, e.g. team01.oraclelab.local and partner.team01.oraclelab.local.
+# Requires an ingress controller (Traefik, HAProxy, ...). Edit both hosts per
+# team, or template them in your per-team overlay. Not part of kustomization.yaml.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: web
   labels:
     app.kubernetes.io/part-of: oracle-sec-lab
-  annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /
 spec:
+  # ingressClassName: traefik        # set this if the cluster has no default class
   rules:
     - host: oraclelab.local        # change per namespace/team
       http:
@@ -22,3 +21,13 @@ spec:
                 name: web
                 port:
                   number: 80
+    - host: partner.oraclelab.local  # baseline partner manifest (Challenge 3)
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 8081

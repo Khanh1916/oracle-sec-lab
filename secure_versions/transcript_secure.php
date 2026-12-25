@@ -42,11 +42,11 @@ if ($ref !== '') {
                 JOIN COURSES  c ON e.course_id  = c.course_id
                 JOIN USERS    u ON s.user_id     = u.user_id
                 WHERE e.transcript_ref = :ref
-                  AND u.user_id = :uid";   // ← OWNERSHIP CHECK (IDOR fix)
+                  AND u.user_id = :b_uid";   // ← OWNERSHIP CHECK (IDOR fix)
 
         $stmt = oci_parse($conn, $sql);
         oci_bind_by_name($stmt, ':ref', $ref);
-        oci_bind_by_name($stmt, ':uid', $currentUserId);
+        oci_bind_by_name($stmt, ':b_uid', $currentUserId);
         oci_execute($stmt);
         $transcriptData = oci_fetch_assoc($stmt);
 
@@ -108,7 +108,7 @@ if ($ref !== '') {
         <h3>🛡️ Security Fix Summary</h3>
         <table class="info-table">
             <tr><th>Issue</th><td>IDOR: no ownership check on transcript_ref; predictable token pattern</td></tr>
-            <tr><th>Fix 1</th><td>Add <code>AND u.user_id = :uid</code> (session user) to the query</td></tr>
+            <tr><th>Fix 1</th><td>Add <code>AND u.user_id = :b_uid</code> (session user) to the query</td></tr>
             <tr><th>Fix 2</th><td>Use bind variable for <code>transcript_ref</code> parameter</td></tr>
             <tr><th>Fix 3</th><td>Remove <code>internal_note</code> and <code>admin_ref_id</code> from response</td></tr>
             <tr><th>Fix 4</th><td>Use non-predictable transcript tokens (UUID-based or signed JWT)</td></tr>
@@ -119,7 +119,7 @@ WHERE e.transcript_ref = '$ref'
 
 <span style="color:#52b788;">// SECURE (ownership enforced):</span>
 WHERE e.transcript_ref = :ref
-  AND u.user_id = :uid   <span style="color:#aaa;">// session user must own the transcript</span>
+  AND u.user_id = :b_uid   <span style="color:#aaa;">// session user must own the transcript</span>
         </pre>
     </div>
 </div>

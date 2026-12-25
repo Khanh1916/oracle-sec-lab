@@ -26,11 +26,13 @@ To challenge automated vulnerability scanners and enforce deep analytical reason
 | Decoy Flag | Storage Location | Honeypot Objective |
 |:---|:---|:---|
 | `DBS401{FAKE_union_select_lol}` | `FAKE_FLAGS` table | Traps naive automated scanner UNION payloads |
-| `DBS401{FAKE_IDOR_wrong_student}` | `FAKE_FLAGS` table & unlinked enrollment | Traps candidates brute-forcing arbitrary student IDs |
+| `DBS401{FAKE_IDOR_wrong_student}` | `FAKE_FLAGS` table, and Base64 in the `internal_note` of the enrollment `TXN-004-2024-S1` | Traps candidates brute-forcing arbitrary student IDs |
 | `DBS401{FAKE_blind_wrong_key_xd}` | `ADMIN_SECRETS` (`key=oracle_flag_3_backup`) | Traps candidates attempting Blind SQLi on `secret_check.php` |
 | `DBS401{FAKE_archived_flag_123}` | `FLAG_ARCHIVE` table | Traps players querying obvious-looking table names |
-| Base64 Garbage String | `FLAGS` (`flag_code=FL_DECOY_B`) | Misleading active row in the primary flags table |
-| Base64 Garbage String | `CONFIG_STORE` (`config_key=sys_beta_marker`) | Misleading companion key in configuration storage |
+| `DBS401{FAKE_plsql_not_this_row}` | `PLSQL_VAULT` (`label=DECOY`) | Makes an unfiltered `SELECT secret_flag` fail in Challenge 4 |
+| `DBS401{SECRET_BACKUP_FLAG}` in Base64 | `AUDIT_LOGS` (`action=SECRET_VAULT_ACCESS`) | Misleading entry next to the genuine Part B |
+| `DBS401{FAKE_CONFIG_MARKER}` in Base64 | `CONFIG_STORE` (`config_key=sys_beta_marker`) | Misleading companion key in configuration storage |
+| `SOME_FAKE_FLAG_HERE` in Base64 | `FLAGS` (`flag_code=FL_DECOY_B`) | Misleading active row in the primary flags table |
 
 ---
 
@@ -104,7 +106,7 @@ zzz%') UNION SELECT ROWNUM,table_name,NULL FROM USER_TABLES
 WHERE table_name NOT IN ('USERS','STUDENTS','COURSES','ENROLLMENTS','AUDIT_LOGS')
   AND ROWNUM<=10--
 ```
-* **Discovered Tables:** `FLAGS`, `ADMIN_SECRETS`, `CONFIG_STORE`, `FAKE_FLAGS`, `SYSTEM_HINTS`, `FLAG_ARCHIVE`
+* **Discovered Tables:** `FLAGS`, `ADMIN_SECRETS`, `CONFIG_STORE`, `FAKE_FLAGS`, `SYSTEM_HINTS`, `FLAG_ARCHIVE`, plus four portal tables without any flag (`NOTIFICATIONS`, `NOTIFICATION_READS`, `EXAMS`, `ATTENDANCE`)
 
 > ⚠️ `FLAG_ARCHIVE` contains fake flag `DBS401{FAKE_archived_flag_123}`. Genuine flag fragments reside across `FLAGS`, `AUDIT_LOGS`, and `CONFIG_STORE`.
 
@@ -237,11 +239,8 @@ With a credit balance exceeding 999,999:
 1. Reload `store.php`.
 2. The card for **"Exam Leak 2024 (CLASSIFIED)"** automatically transitions to unlocked state, revealing Flag 2:
 
-```html
-<div class="alert alert-success">
-  <strong>CLASSIFIED MATERIAL UNLOCKED:</strong><br>
-  <code>DBS401{LOGIC_GURU_2024}</code>
-</div>
+```text
+FLAG: DBS401{LOGIC_GURU_2024}
 ```
 
 ✅ **Official Flag 2:** `DBS401{LOGIC_GURU_2024}`
@@ -307,7 +306,7 @@ zzz%') UNION SELECT 1,config_value,config_key FROM CONFIG_STORE WHERE config_key
 
 ### Step 2 – Identifying Broken Access Control in `partner_config.php`
 
-Although `partner_config.php` is omitted from student navigation menus, the script is directly accessible to any authenticated session. The script displays an "ADMINISTRATOR ONLY" warning banner, but **fails to enforce** `$_SESSION['role'] === 'admin'` prior to handling POST requests.
+Although `partner_config.php` is omitted from student navigation menus, the script is directly accessible to any authenticated session. The script displays an "(ADMIN ONLY)" notice, but **fails to enforce** `$_SESSION['role'] === 'admin'` prior to handling POST requests.
 
 As a result, regular students can overwrite `CONFIG_STORE.update_url`.
 
@@ -451,7 +450,7 @@ The function also runs with **definer's rights**: the injected query executes
 with the privileges of the function's owner, `DBS401_VAULT`. The web application
 connects as `dbs401_user`, which has `EXECUTE` on the function and nothing else
 in that schema. The injection in `search.php` (Vulnerability 1) therefore cannot
-read `PLSQL_VAULT`, while the same table is in reach from inside the function.
+read `PLSQL_VAULT` directly, while the table is in reach from inside the function.
 Inside the function, `USER_TABLES` lists the tables of `DBS401_VAULT`.
 
 ### Step 1 – Confirm injection
@@ -493,13 +492,17 @@ The "Course Name" field now shows **Flag 4**. (Enumerate labels first with
 
 ### Remediation & Patch
 
-Fix the stored program, not just the call site — see
-[`secure_versions/course_lookup_secure.php`](../secure_versions/course_lookup_secure.php):
+Fix the stored program, not just the call site. The fixed function is in
+[`secure_versions/course_lookup_secure.sql`](../secure_versions/course_lookup_secure.sql).
+The lab does not install it, so run that file before opening
+[`course_lookup_secure.php`](../secure_versions/course_lookup_secure.php):
 
 ```sql
 -- Preferred: static SQL, no dynamic query built from user input
 CREATE OR REPLACE FUNCTION FN_COURSE_LOOKUP_SECURE(p_code IN VARCHAR2)
-  RETURN VARCHAR2 AS
+  RETURN VARCHAR2
+  AUTHID CURRENT_USER                  -- invoker's rights, see below
+AS
   v_result VARCHAR2(4000);
 BEGIN
   SELECT course_name INTO v_result FROM COURSES WHERE course_code = p_code;
@@ -513,8 +516,8 @@ END;
 --     INTO v_result USING p_code;
 ```
 
-Also run the function with **invoker's rights** (`AUTHID CURRENT_USER`), so that
-injected SQL only gets the caller's privileges. `dbs401_user` cannot read
+With **invoker's rights** (`AUTHID CURRENT_USER`), injected SQL would only get the
+caller's privileges. `dbs401_user` cannot read
 `PLSQL_VAULT`, so the payload above would then fail.
 
 ---
@@ -523,8 +526,8 @@ injected SQL only gets the caller's privileges. `dbs401_user` cannot read
 
 | Item | Expected Demonstration Artifact |
 |:---:|:---|
-| **1** | `search.php` SQL error suppression and boolean reflection (`' AND '1'='1`). |
-| **2** | `search.php` column count determination using `UNION SELECT NULL,NULL,NULL FROM DUAL`. |
+| **1** | `search.php` answering a single quote with `"Search failed. Please check your input."`. |
+| **2** | `search.php` column count determination using `%') UNION SELECT NULL,NULL,NULL FROM DUAL--`. |
 | **3** | `USER_TABLES` enumeration revealing `FLAGS`, `AUDIT_LOGS`, and `CONFIG_STORE`. |
 | **4** | Extraction of Flag 1 Part A from `FLAGS` (hex encoded). |
 | **5** | Extraction of Flag 1 Part B from `AUDIT_LOGS` (reversed string). |
@@ -537,7 +540,9 @@ injected SQL only gets the caller's privileges. `dbs401_user` cannot read
 | **12** | Direct access to `partner_config.php` via standard `student1` session. |
 | **13** | Successful redirection of `update_url` to attacker HTTP server on port 9000. |
 | **14** | Triggering `admin.php?check_updates=1` resulting in complete Flag 3 disclosure. |
-| **15** | Demonstration of hardened defense mechanisms in `secure_versions/`. |
+| **15** | `course_lookup.php` reporting an ambiguous result for the unfiltered `PLSQL_VAULT` payload. |
+| **16** | The payload filtered to `label='CHALLENGE_4'` revealing Flag 4. |
+| **17** | Demonstration of hardened defense mechanisms in `secure_versions/`. |
 
 ---
 

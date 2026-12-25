@@ -43,6 +43,10 @@ RUN echo "instantclient,/opt/oracle/instantclient" | pecl install oci8-3.3.0 \
 # sqlplus is broken - both are needed at runtime by the entrypoint.
 RUN php -m | grep -qx oci8 && sqlplus -V
 
+# The image has no php.ini, and PHP then prints its errors into the page. The
+# production settings send them to the container log instead.
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
 # --- Apache modules + partner vhost on 8081 -------------------
 RUN a2enmod rewrite headers \
     && echo "Listen 8081" >> /etc/apache2/ports.conf

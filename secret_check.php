@@ -1,7 +1,7 @@
 <?php
 
 require_once __DIR__ . '/config.php';
-if (empty($_SESSION['user_id'])) {
+if (!isLoggedIn()) {
     header('Content-Type: application/json');
     echo json_encode(['status' => 'error', 'message' => 'Authentication required']);
     exit;

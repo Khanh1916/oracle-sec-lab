@@ -11,7 +11,7 @@ every student or team needs their *own* vulnerable instance. It gives you:
 
 | Benefit | Why it matters for this lab |
 |:---|:---|
-| **Tenant isolation** | Each team runs in its own namespace. When Team A poisons `update_url` (Challenge 3) or inflates credits (Challenge 2), it **cannot** affect Team B's database or flags. |
+| **Tenant isolation** | Each team runs in its own namespace. When Team A poisons `update_url` (Challenge 3) or inflates credits (Challenge 2), it **cannot** affect Team B's database or flags. See [Keep the teams apart](#keep-the-teams-apart) for what the cluster has to support. |
 | **Mass provisioning / teardown** | Spin up 30 independent instances with a `for` loop, and delete them all after the exam with one command. |
 | **Self-healing** | If a web or Oracle pod crashes, K8s restarts it automatically — no instructor babysitting during a timed competition. |
 | **Resource governance** | Per-namespace `ResourceQuota` caps CPU/RAM so one noisy team can't starve the rest. |
@@ -38,8 +38,9 @@ in-pod partner server on `:8081`, and the same `schema.sql`/`seed.sql`/`vault.sq
 | `oracle-statefulset.yaml` | Oracle 23c Free + 10 Gi PersistentVolume + health probes |
 | `oracle-service.yaml` | Headless Service `oracle` (stable in-cluster DNS) |
 | `web-deployment.yaml` | PHP/Apache portal (same image as Docker), partner server in-pod |
-| `web-service.yaml` | ClusterIP for the portal (port 80) |
-| `ingress.yaml` | *Optional* per-team hostname (needs an ingress controller) |
+| `web-service.yaml` | ClusterIP for the portal (port 80) and the partner manifest (port 8081) |
+| `networkpolicy.yaml` | Lets only the web pod of the same namespace connect to Oracle |
+| `ingress.yaml` | *Optional* per-team hostnames (needs an ingress controller) |
 | `kustomization.yaml` | Base bundle for one instance |
 
 ---
@@ -92,10 +93,11 @@ kubectl apply -k k8s/ -n oracle-sec-lab
 kubectl get pods -n oracle-sec-lab -w
 ```
 
-Once the `web` pod is Ready, forward the portal to your machine:
+Once the `web` pod is Ready, forward the portal and the partner manifest
+(Challenge 3) to your machine:
 
 ```bash
-kubectl port-forward -n oracle-sec-lab svc/web 8080:80
+kubectl port-forward -n oracle-sec-lab svc/web 8080:80 8081:8081
 ```
 
 Open **http://localhost:8080/dbs401-oracle-app** and log in
@@ -122,14 +124,28 @@ for i in $(seq -w 1 10); do
 done
 ```
 
-Each namespace gets its own Oracle DB and its own partner server — fully
-isolated. Expose them however suits your setup:
+Each namespace gets its own Oracle DB and its own partner server. Expose them
+however suits your setup:
 
-- **Ingress (recommended):** apply `ingress.yaml` per namespace with a distinct
-  host (e.g. `team01.oraclelab.local`, `team02.oraclelab.local`), pointing DNS
-  or `/etc/hosts` at the ingress controller.
-- **Quick demo:** `kubectl port-forward -n team01 svc/web 8081:80`,
-  `... -n team02 svc/web 8082:80`, and so on.
+- **Ingress (recommended):** apply `ingress.yaml` per namespace with distinct
+  hosts (e.g. `team01.oraclelab.local` and `partner.team01.oraclelab.local`),
+  pointing DNS or `/etc/hosts` at the ingress controller.
+- **Quick demo:** `kubectl port-forward -n team01 svc/web 8110:80 8111:8081`,
+  `... -n team02 svc/web 8120:80 8121:8081`, and so on.
+
+### Keep the teams apart
+
+All instances share the same well-known database passwords, so a namespace alone
+does not stop a pod of one team from logging in to the Oracle of another team.
+`networkpolicy.yaml` does: Oracle accepts connections only from the web pod of its
+own namespace. The cluster needs a network plugin that enforces NetworkPolicy, for
+example Calico or Cilium. Others accept the file and ignore it. To check, try to
+connect from another namespace. This has to fail:
+
+```bash
+kubectl run probe -n team02 --rm -it --restart=Never --image=alpine -- \
+  nc -zv -w 5 oracle.team01.svc.cluster.local 1521
+```
 
 ### Unique flags per team
 
@@ -179,13 +195,17 @@ The baseline flow is unchanged: `admin.php` reads `update_url` from
 web pod). To exploit, poison `update_url` via `partner_config.php` to point at a
 rogue manifest advertising a higher version.
 
+The rogue manifest needs the `flag_part` of the baseline manifest. Players read it
+at `http://localhost:8081/manifest.json` (port-forward) or
+`http://partner.oraclelab.local/manifest.json` (Ingress). With random flags it is
+different for every team.
+
 Host your rogue manifest somewhere the **web pod** can reach. Options:
 - Run it as another pod/Service in the same namespace and set the URL to that
   Service's DNS name, e.g. `http://rogue.team01.svc.cluster.local/manifest.json`.
 - Use any HTTP endpoint reachable from the pod network.
 
-The version comparison, the hex `flag_part`, and the server-side suffix are all
-identical to the Docker/VM setup.
+The version comparison and the server-side suffix work as in the Docker/VM setup.
 
 ---
 
@@ -196,4 +216,5 @@ identical to the Docker/VM setup.
 | `oracle` pod stuck `0/1` for minutes | Normal on first boot — DB creation is slow; the startupProbe allows ~10 min. |
 | `web` pod `ImagePullBackOff` | Nodes can't reach `ghcr.io`, or the GHCR package isn't public yet. Check `kubectl describe pod`; as a fallback, load a local build (see "The web image"). |
 | PVC `Pending` | Your cluster has no default `StorageClass`; install one (minikube/kind ship one by default). |
+| Portal answers, but every link of the Ingress leads to the same page | A `rewrite-target` annotation is set on the Ingress. The portal needs its paths unchanged, so remove it. |
 | Portal: "Database connection failed" | The `oracle` pod isn't Ready yet; the web pod retries automatically — wait and refresh. |

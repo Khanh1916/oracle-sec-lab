@@ -13,19 +13,8 @@
  *
  * FIXES APPLIED:
  *   1. Fix the stored program, not just the call site. Prefer static SQL so no
- *      dynamic query is built from user input:
- *
- *        CREATE OR REPLACE FUNCTION FN_COURSE_LOOKUP_SECURE(p_code IN VARCHAR2)
- *          RETURN VARCHAR2 AS
- *          v_result VARCHAR2(4000);
- *        BEGIN
- *          SELECT course_name INTO v_result
- *            FROM COURSES WHERE course_code = p_code;   -- static SQL, no concat
- *          RETURN v_result;
- *        EXCEPTION
- *          WHEN NO_DATA_FOUND THEN RETURN 'No course found for that code.';
- *        END;
- *        /
+ *      dynamic query is built from user input: see FN_COURSE_LOOKUP_SECURE in
+ *      course_lookup_secure.sql. Run that file once before you open this page.
  *
  *      If dynamic SQL is genuinely required, bind the value with USING:
  *        EXECUTE IMMEDIATE
@@ -61,9 +50,12 @@ if (isset($_GET['code'])) {
         $sql  = "SELECT FN_COURSE_LOOKUP_SECURE(:code) AS info FROM DUAL";
         $stmt = oci_parse($conn, $sql);
         oci_bind_by_name($stmt, ':code', $code);
-        @oci_execute($stmt);
-        $row  = oci_fetch_assoc($stmt);
-        $info = $row ? $row['INFO'] : 'No course found for that code.';
+        if (@oci_execute($stmt)) {
+            $info = oci_fetch_assoc($stmt)['INFO'];
+        } else {
+            error_log('[DBS401] FN_COURSE_LOOKUP_SECURE: ' . oci_error($stmt)['message']);
+            $info = 'Lookup failed. Has course_lookup_secure.sql been run?';
+        }
     }
 }
 ?>

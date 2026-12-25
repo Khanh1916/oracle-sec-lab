@@ -5,7 +5,7 @@ $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
-    $password = trim($_POST['password'] ?? '');
+    $password = $_POST['password'] ?? '';   // not trimmed: spaces are part of a password
 
     if ($username === '' || $password === '') {
         $error = t('lg.err_empty');
@@ -30,7 +30,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         } else {
             logAction(null, 'LOGIN_FAILED',
-                      json_encode(['attempted_user' => htmlspecialchars($username)]));
+                      json_encode(['attempted_user' => mb_strcut($username, 0, 64, 'UTF-8')],
+                                  JSON_INVALID_UTF8_SUBSTITUTE));
             $error = t('lg.err_invalid');
         }
     }

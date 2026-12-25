@@ -27,10 +27,13 @@ the VM setup. Docker is just a different way to run the exact same code:
   environment variables, **falling back to the original VM values** when unset.
 - The partner manifest served on `:8081` is byte-for-byte the one `setup.sh`
   wrote (version `3.0.5`, same `flag_part` hex), so Challenge 3 is unchanged.
-- `schema.sql` / `seed.sql` / `vault.sql` are imported verbatim — no data was modified.
+- `schema.sql` / `seed.sql` / `vault.sql` are the same files that the VM setup uses.
 - `vault.sql` runs as SYSTEM, so `ORACLE_PASSWORD` must be the same on both
-  containers. A database from an older version is updated on the next start and
-  keeps its data and flags.
+  containers.
+
+On every start the web container also checks the database. An import that was cut
+short is started over. A database from an older version, back to v1.0.0, gets the
+tables it lacks and keeps its data and flags.
 
 ---
 
@@ -72,7 +75,8 @@ Watch progress with:
 docker compose logs -f web
 ```
 
-Wait until you see `Starting Apache (app :80, partner manifest :8081)`.
+Wait until you see `Starting Apache (app :80, partner manifest :8081)`, or let
+`docker compose up -d --wait` return only when the lab is ready to play.
 Then open:
 
 ```
@@ -170,7 +174,9 @@ User: dbs401_user Password: dbs401_pass
 | `web` exits / loops "database not ready" | Oracle is still initializing on first boot — wait a few minutes; the web container retries automatically. |
 | `pull` warns the `web` image "must be built from source" | GHCR was unreachable or the package isn't public — use `docker compose up -d --build`. |
 | OCI8 build fails during `docker build` | Usually a transient Instant Client download; re-run `docker compose build web`. |
+| `web` stops with "the SQL above failed" | Run `docker compose up -d` again: the import starts over. If it stops at the same place, the message above that line names the cause. |
 | Portal shows "Database connection failed" | Check `docker compose ps` — the `oracle` service must be `healthy`. |
+| A page is blank or answers with error 500 | PHP writes its errors to the container log: `docker compose logs web`. |
 | Want a totally clean slate | `docker compose down -v && docker compose up -d --build` |
 
 ---

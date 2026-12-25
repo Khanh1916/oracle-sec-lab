@@ -21,6 +21,8 @@ spec:
         app.kubernetes.io/part-of: oracle-sec-lab
         app.kubernetes.io/component: database
     spec:
+      securityContext:
+        fsGroup: 54321               # the image runs as this user; many volumes belong to root at first
       containers:
         - name: oracle
           image: gvenzl/oracle-free:23-slim
