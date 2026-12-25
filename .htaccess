@@ -5,10 +5,11 @@
 Options -Indexes
 
 # ── Protect sensitive files ───────────────────────────────
-# config.php and the answer docs hold solutions/credentials; the infra and VCS
-# files (compose/Dockerfile/installer) ship in the tree but are not part of the
-# served app, and docker-compose.yml in particular carries the DB password.
-<FilesMatch "^(config\.php|ANSWER_KEY\.md|ORACLE_PAYLOAD_CHEATSHEET\.md|\.env|docker-compose\.ya?ml|Dockerfile|setup\.sh|\.dockerignore|\.gitattributes|\.gitignore)$">
+# config.php and lang.php are includes, and the Markdown files explain the
+# challenges. The infra and VCS files (compose/Dockerfile/installer) ship in the
+# tree but are not part of the served app, and docker-compose.yml in particular
+# carries the DB password.
+<FilesMatch "^(config\.php|lang\.php|.*\.md|\.env|docker-compose.*\.ya?ml|Dockerfile|setup\.sh|\.dockerignore|\.gitattributes|\.gitignore)$">
     Require all denied
 </FilesMatch>
 
@@ -20,8 +21,9 @@ Options -Indexes
 # the provisioning scripts (database/*.php) straight from the browser.
 RedirectMatch 403 ^/dbs401-oracle-app/(secure_versions|docs|tools|tests|k8s|database|docker)(/|$)
 
-# ── Block VCS metadata (a clone into the web root would otherwise expose it) ──
-RedirectMatch 404 ^/dbs401-oracle-app/\.(git|github)(/|$)
+# ── Block hidden folders: .git, .github, editor and tool settings ──
+# (a clone into the web root would otherwise expose them)
+RedirectMatch 404 ^/dbs401-oracle-app/(.*/)?\.
 
 # ── Protect database folder ───────────────────────────────
 <FilesMatch "\.(sql)$">

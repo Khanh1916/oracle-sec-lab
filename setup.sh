@@ -73,6 +73,11 @@ log_ok "PHP Version: ${PHP_VER}"
 if ! php -m | grep -qx mbstring; then   # used by the navbar, not part of php-common
     apt-get install -y "php${PHP_VER}-mbstring"
 fi
+# Ubuntu deletes idle sessions with a timer that reads this file and not config.php.
+# Same value as SESSION_LIFETIME there.
+if [ -d "/etc/php/${PHP_VER}/apache2/conf.d" ]; then
+    echo "session.gc_maxlifetime = 3600" > "/etc/php/${PHP_VER}/apache2/conf.d/99-dbs401.ini"
+fi
 # The latest OCI8 release needs PHP 8.2+; 3.3.0 is the one the Docker image uses.
 OCI8_PKG=$(php -r 'echo PHP_VERSION_ID >= 80400 ? "oci8" : "oci8-3.3.0";')
 
@@ -165,9 +170,10 @@ else
    sudo dpkg -i oracle-database-xe-21c*.deb
 
 3. Configure Oracle XE instance:
+   # The lab uses port 1539, Oracle's default is 1521. Set it first:
+   sudo sed -i 's/^LISTENER_PORT=.*/LISTENER_PORT=1539/' /etc/sysconfig/oracle-xe-21c.conf
    sudo /etc/init.d/oracle-xe-21c configure
    # Set SYS/SYSTEM password: oracle (or your chosen password)
-   # Default listener port: 1539
 
 4. Enable and start database service:
    sudo systemctl start oracle-xe-21c

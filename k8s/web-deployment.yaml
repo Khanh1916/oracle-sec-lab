@@ -17,6 +17,8 @@ metadata:
     app.kubernetes.io/component: web
 spec:
   replicas: 1          # keep at 1: first-run seeding is a one-shot init step
+  strategy:
+    type: Recreate     # stop the old pod first, so that two pods never import at once
   selector:
     matchLabels:
       app.kubernetes.io/component: web

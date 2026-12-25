@@ -48,7 +48,7 @@ if (isset($_GET['check_updates'])) {
         if (isset($manifest['version'])) {
             // Version comparison: only trigger if the partner version is strictly greater than APP_VERSION
             if (version_compare($manifest['version'], APP_VERSION, '>')) {
-                $msg = tf('ad.msg_upd_ok_fmt', htmlspecialchars($manifest['version']));
+                $msg = tf('ad.msg_upd_ok_fmt', $manifest['version']);
                 $msgType = "success";
                 $manifestFlagPart = $manifest['flag_part'] ?? '';
                 $flag3 = decodeHexFlagFragment($manifestFlagPart);
@@ -60,7 +60,7 @@ if (isset($_GET['check_updates'])) {
             $msg = t('ad.msg_bad_manifest'); $msgType = "danger";
         }
     } else {
-        $msg = tf('ad.msg_no_connect_fmt', htmlspecialchars($url)); $msgType = "danger";
+        $msg = tf('ad.msg_no_connect_fmt', $url); $msgType = "danger";
     }
 }
 
@@ -89,12 +89,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
         }
     } elseif ($action === 'update_status') {
         $uid    = (int)($_POST['user_id'] ?? 0);
-        $status = $_POST['status'] === 'active' ? 'inactive' : 'active';
+        $status = ($_POST['status'] ?? '') === 'active' ? 'inactive' : 'active';
         $sql    = "UPDATE USERS SET status = :st WHERE user_id = " . $uid;
         $stmt   = oci_parse($conn, $sql);
         oci_bind_by_name($stmt, ':st', $status);
         //oci_bind_by_name($stmt, ':uid', $uid);
-        if (oci_execute($stmt)) {
+        if ($uid === (int)$_SESSION['user_id']) { // Prevent self-lockout
+            $msg = t('ad.msg_self_status'); $msgType = 'warning';
+        } elseif (oci_execute($stmt)) {
             $msg = tf('ad.msg_status_fmt', $uid, $status);
             logAction($_SESSION['user_id'], 'ADMIN_UPDATE_USER', "Status change for UID $uid to $status");
         }
@@ -161,7 +163,7 @@ include __DIR__ . '/inc_head.php';
         <h3><i class="ri-group-line"></i> <?= t('ad.user_mgmt') ?></h3>
         <div style="margin-bottom: 20px; padding: 15px; border: 1px solid #ddd; border-radius: 4px;">
             <h4><?= t('ad.add_user') ?></h4>
-            <form method="POST" action="" style="display: flex; gap: 10px; align-items: flex-end;">
+            <form method="POST" action="" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
                 <input type="hidden" name="action" value="create_user">
                 <div>
                     <label style="display:block; font-size:12px;"><?= t('p.username') ?></label>
@@ -194,13 +196,13 @@ include __DIR__ . '/inc_head.php';
                 <td><?= htmlspecialchars($u['STATUS']) ?></td>
                 <td><small><?= htmlspecialchars($u['CREATED_AT']) ?></small></td>
                 <td>
+                    <?php if ($u['USER_ID'] != $_SESSION['user_id']): ?>
                     <form method="POST" action="" style="display:inline;">
                         <input type="hidden" name="action" value="update_status">
                         <input type="hidden" name="user_id" value="<?= $u['USER_ID'] ?>">
                         <input type="hidden" name="status" value="<?= $u['STATUS'] ?>">
                         <button type="submit" class="btn btn-secondary" style="padding:2px 5px; font-size:11px;"><?= t('ad.toggle') ?></button>
                     </form>
-                    <?php if ($u['USER_ID'] != $_SESSION['user_id']): ?>
                     <form method="POST" action="" style="display:inline;" onsubmit="return confirm('<?= t('ad.confirm') ?>');">
                         <input type="hidden" name="action" value="delete_user">
                         <input type="hidden" name="user_id" value="<?= $u['USER_ID'] ?>">

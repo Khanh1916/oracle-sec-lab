@@ -12,11 +12,14 @@ name: E2E challenges
 on:
   pull_request:
     branches: [master]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.github/ISSUE_TEMPLATE/**'
-      - 'LICENSE'
+    paths:                                      # the last matching line decides
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - '!.github/ISSUE_TEMPLATE/**'
+      - '!LICENSE'
+      - 'docs/ANSWER_KEY.md'                    # e2e_docs.py runs the payloads
+      - 'docs/ORACLE_PAYLOAD_CHEATSHEET.md'     # printed in these two files
   workflow_dispatch:
   workflow_call:
 
@@ -54,11 +57,15 @@ jobs:
       - name: Build and start the stack
         run: docker compose up -d --build --wait --wait-timeout 720
 
+      - name: Check the setup
+        run: docker compose exec -T web php dbs401-oracle-app/tools/verify_setup.php
+
       - name: Run end-to-end tests
         run: |
           python tests/e2e_challenges.py
           python tests/e2e_portal.py
           python tests/e2e_docs.py
+          bash tests/secure_versions.sh
 
       - name: Reset the database and solve the challenges again
         run: |

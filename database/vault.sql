@@ -12,8 +12,9 @@
 -- FN_COURSE_LOOKUP, so Flag 4 is reachable by injecting into that function,
 -- which runs with the rights of DBS401_VAULT (definer's rights).
 --
--- Safe to rerun: it restores the default Flag 4. A database created before this
--- script existed is migrated and keeps the Flag 4 value it already had.
+-- Safe to rerun: it restores the default Flag 4, unless the instance generated its
+-- own flags (RANDOMIZE_FLAGS=1). A database created before this script existed is
+-- migrated. In both of these cases Flag 4 keeps the value it already had.
 -- ============================================================
 WHENEVER SQLERROR EXIT FAILURE ROLLBACK
 SET VERIFY OFF
@@ -55,6 +56,14 @@ BEGIN
         EXECUTE IMMEDIATE 'DROP FUNCTION ' || app || '.FN_COURSE_LOOKUP';
     END IF;
     EXECUTE IMMEDIATE 'DELETE FROM ' || app || '.CONFIG_STORE WHERE config_key = ''runtime_flag4''';
+
+    -- Generated flags: the organizer's list in DBS401_RUNTIME must stay correct.
+    EXECUTE IMMEDIATE 'SELECT COUNT(*) FROM ' || app || '.CONFIG_STORE
+                        WHERE config_key = ''runtime_flags_done'' AND config_value = ''1''' INTO n;
+    IF n > 0 AND v_flag IS NULL THEN
+        EXECUTE IMMEDIATE 'SELECT MAX(secret_flag) FROM DBS401_VAULT.PLSQL_VAULT
+                            WHERE label = ''CHALLENGE_4''' INTO v_flag;
+    END IF;
 
     -- The real flag is the CHALLENGE_4 row. The DECOY row has the same shape, so
     -- "UNION SELECT secret_flag FROM PLSQL_VAULT" returns two rows and raises

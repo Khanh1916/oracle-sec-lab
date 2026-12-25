@@ -46,10 +46,10 @@ There are two roles, and they start in different places:
   sources, so cloning it would spoil the challenges — stick to the URL.
 * **Hosts / instructors — you deploy the lab and hand players only the URL.**
   Follow [Quick Start & Installation](#quick-start--installation) to stand up an
-  instance. Run it with `RANDOMIZE_FLAGS=1` so every instance gets different flags,
-  and for multi-team events give each team an isolated copy (one Docker host each, or
-  one Kubernetes namespace each). Full flags and step-by-step solutions are in
-  [`docs/ANSWER_KEY.md`](docs/ANSWER_KEY.md) — keep that for yourself.
+  instance. On Docker or Kubernetes, set `RANDOMIZE_FLAGS=1` so every instance gets
+  different flags, and for multi-team events give each team an isolated copy (one
+  Docker host each, or one Kubernetes namespace each). Full flags and step-by-step
+  solutions are in [`docs/ANSWER_KEY.md`](docs/ANSWER_KEY.md) — keep that for yourself.
 
 ---
 
@@ -142,12 +142,15 @@ oracle-sec-lab/
 ├── assets/fonts/               # Self-hosted Roboto + Remix Icon (UI works offline)
 ├── database/
 │   ├── schema.sql              # Oracle DDL schema definition
+│   ├── schema_portal.sql       # Notification, exam & attendance tables (called by schema.sql)
 │   ├── seed.sql                # Seed data, courses, enrollments & fragmented flags
+│   ├── seed_portal.sql         # Rows for the portal tables (called by seed.sql)
 │   ├── vault.sql               # Challenge 4 schema: DBS401_VAULT (run as SYS after seed.sql)
 │   ├── fix_refs.sql            # Post-seed verification report (read-only integrity checks)
 │   ├── init_passwords.php      # Password hash generator (bcrypt cost 12)
 │   ├── create_oracle_user.sql  # Creates the lab database user (run as SYSDBA)
 │   ├── reset_db.sql            # Empties every table & restarts identities (then reseed)
+│   ├── upgrade_v1.0.0.sql      # Adds the portal tables to a database from v1.0.0
 │   └── apply_dynamic_flags.php # Per-instance flag generator (RANDOMIZE_FLAGS=1)
 ├── secure_versions/
 │   ├── search_secure.php       # Patched Vuln 1 (Bind variables & character whitelist)
@@ -155,7 +158,8 @@ oracle-sec-lab/
 │   ├── partner_config_secure.php # Patched Vuln 3A (Strict RBAC & approved URL allowlist)
 │   ├── admin_update_secure.php # Patched Vuln 3B (update-source allowlist; signature check noted as conceptual)
 │   ├── transcript_secure.php   # IDOR-protected transcript viewer
-│   ├── course_lookup_secure.php # Patched Vuln 4 (static SQL / bound EXECUTE IMMEDIATE)
+│   ├── course_lookup_secure.php # Patched Vuln 4 (calls the fixed function)
+│   ├── course_lookup_secure.sql # The fixed function: static SQL, invoker's rights
 │   └── secret_check_secure.php # Parameterized secret verification API
 ├── tools/
 │   ├── exploit_flag3_local.py  # Fully automated PoC exploit for Vulnerability 3
@@ -179,8 +183,9 @@ oracle-sec-lab/
 │   ├── oracle-statefulset.yaml # Oracle 23c Free + PersistentVolume + probes
 │   ├── oracle-service.yaml     # Headless Service (stable DNS "oracle")
 │   ├── web-deployment.yaml     # PHP/Apache portal (same image as Docker)
-│   ├── web-service.yaml        # ClusterIP for the portal
-│   ├── ingress.yaml            # Optional per-team hostname
+│   ├── web-service.yaml        # ClusterIP for the portal & partner manifest
+│   ├── networkpolicy.yaml      # Only the web pod of the same namespace reaches Oracle
+│   ├── ingress.yaml            # Optional per-team hostnames
 │   ├── kustomization.yaml      # Base bundle for one instance
 │   └── README.md               # Why K8s + single & multi-team deployment
 ├── docker-compose.yml          # One-command lab: Oracle 23c Free + web app
@@ -189,6 +194,7 @@ oracle-sec-lab/
 │   ├── e2e_challenges.py       # End-to-end test: all 4 challenges stay solvable, no shortcuts
 │   ├── e2e_docs.py             # Runs the documented payloads so the docs can't drift from the app
 │   ├── e2e_portal.py           # Regression test for the ordinary portal pages
+│   ├── secure_versions.sh      # Checks that the patched pages work & refuse the attacks
 │   └── reset_db.sh             # Checks reset_db.sql (wipes & reseeds the lab)
 ├── CONTRIBUTING.md             # How to contribute (keep the vulns intentional)
 ├── SECURITY.md                 # Security policy (the vulns are by design)
@@ -230,7 +236,7 @@ The application features **4 core vulnerabilities** with multi-step CTF flags, a
 4. **Challenge 4 – Oracle PL/SQL Injection (`EXECUTE IMMEDIATE`):**
    * `course_lookup.php` passes the course code as a **bind variable**, yet the stored function `FN_COURSE_LOOKUP` builds its query by string concatenation inside `EXECUTE IMMEDIATE` — so the injection lands in PL/SQL, not at the PHP call site. Binding at the app boundary does not protect a vulnerable stored program.
    * The function returns a single value via `... INTO`, so a naive `UNION SELECT` against the decoy-laden `PLSQL_VAULT` raises `TOO_MANY_ROWS`; the attacker must return exactly one row.
-   * Flag 4 lives in `PLSQL_VAULT` (`label='CHALLENGE_4'`), owned by a separate schema (`DBS401_VAULT`). The app user can only execute the function, so the Challenge 1 injection does not reach it.
+   * Flag 4 lives in `PLSQL_VAULT` (`label='CHALLENGE_4'`), owned by a separate schema (`DBS401_VAULT`). The app user cannot read that table, so the Challenge 1 injection alone does not solve this one: the way in is the vulnerable function.
 
 ---
 
@@ -347,7 +353,7 @@ resource quotas, and multi-node scheduling for CTF events and classrooms.
 # Deploy one instance (the web image is pulled from GHCR automatically)
 kubectl create namespace oracle-sec-lab
 kubectl apply -k k8s/ -n oracle-sec-lab
-kubectl port-forward -n oracle-sec-lab svc/web 8080:80
+kubectl port-forward -n oracle-sec-lab svc/web 8080:80 8081:8081
 ```
 Full per-team instructions, Ingress, and quotas: [k8s/README.md](k8s/README.md).
 
@@ -378,7 +384,7 @@ python3 tools/decode_helper.py --assemble
 
 ## Secure Versions & Remediation
 
-Each vulnerable endpoint has a corresponding hardened implementation in `secure_versions/`:
+Each vulnerable endpoint has a corresponding hardened implementation in `secure_versions/`. Apache blocks that folder, so read the files as source code:
 
 | Vulnerable Endpoint | Secure Implementation | Defense Mechanisms Applied |
 |:---|:---|:---|
@@ -386,7 +392,7 @@ Each vulnerable endpoint has a corresponding hardened implementation in `secure_
 | `store.php` | `secure_versions/store_secure.php` | Server-side positive-integer validation: rejects a quantity of 0 or less (`$qty > 0`). |
 | `partner_config.php` | `secure_versions/partner_config_secure.php` | Role-based authorization (`$_SESSION['role'] === 'admin'`), strict domain allowlist. |
 | `admin.php` | `secure_versions/admin_update_secure.php` | Update URL whitelist verification, rejection of untrusted third-party manifest payloads. |
-| `course_lookup.php` | `secure_versions/course_lookup_secure.php` | Fix the stored function: static SQL (no concatenation) or bound `EXECUTE IMMEDIATE ... USING`, invoker's rights. |
+| `course_lookup.php` | `secure_versions/course_lookup_secure.php` + `course_lookup_secure.sql` | Fix the stored function: static SQL (no concatenation) or bound `EXECUTE IMMEDIATE ... USING`, invoker's rights. |
 
 ---
 

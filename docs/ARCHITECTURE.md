@@ -55,7 +55,7 @@
                              ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │          Oracle Database XE 21c (or 23c Free)                   │
-│          Service: XE  |  Port: 1539  |  Host: localhost         │
+│          Service: XEPDB1  |  Port: 1539  |  Host: localhost     │
 │                                                                 │
 │  ┌───────────────┐  ┌───────────────┐  ┌───────────────────┐    │
 │  │    USERS      │  │   STUDENTS    │  │     COURSES       │    │
@@ -236,7 +236,7 @@ Attacker Browser          course_lookup.php        Oracle DB
        DBS401{PL5QL_1nj3ct10n_D3f1n3r}
 ```
 
-The bind variable in `course_lookup.php` only protects the call. The injection happens in the stored function, which has to be fixed itself (see `secure_versions/course_lookup_secure.php`).
+The bind variable in `course_lookup.php` only protects the call. The injection happens in the stored function, which has to be fixed itself (see `secure_versions/course_lookup_secure.sql`).
 
 The function and the vault belong to a separate schema, `DBS401_VAULT` (`database/vault.sql`), an account that cannot log in. The function runs with definer's rights, so injected SQL can read the vault, while `dbs401_user` itself cannot. Without this split, the injection in `search.php` would also reveal Flag 4.
 
@@ -306,8 +306,8 @@ Oracle Database (dbs401_user schema)
 | profile.php | ✅ (own) | ✅ | ✅ | None |
 | notifications.php | ✅ (own) | ✅ (own) | ✅ (own) | None (Secure) |
 | store.php | ✅ | ✅ | ✅ | **VULN 2** Business Logic |
-| transcript.php | ✅ (own) | ✅ | ✅ | None (Secure) |
-| audit.php | ✅ (own) | ❌ | ✅ (all) | None (Secure) |
+| transcript.php | ✅ (own) | ❌ (403) | ✅ (all) | None (Secure) |
+| audit.php | ✅ (own) | ✅ (own) | ✅ (all) | None (Secure) |
 | handbook.php | ✅ | ✅ | ✅ | None (Secure) |
 | support.php | ✅ | ✅ | ✅ | None (Secure) |
 | partner_config.php | ✅ (misconfigured) | ✅ | ✅ | **VULN 3A** Broken Access Control |
@@ -326,8 +326,9 @@ Oracle Database (dbs401_user schema)
 │  lo:         127.0.0.1                      │
 │                                             │
 │  Apache2     : 0.0.0.0:80                   │
-│  Oracle XE   : 127.0.0.1:1539               │
-│  Oracle APEX : (optional) :5500             │
+│  Nginx       : 0.0.0.0:8081 (partner)       │
+│  Oracle XE   : 1539 (block it from the LAN) │
+│  EM Express  : 5500 (block it from the LAN) │
 │                                             │
 └──────────────┬──────────────────────────────┘
                │
@@ -342,6 +343,9 @@ Oracle Database (dbs401_user schema)
 **Firewall rule** (if UFW enabled):
 ```bash
 sudo ufw allow 80/tcp comment 'OracleSecLab HTTP'
+sudo ufw allow 8081/tcp comment 'OracleSecLab partner manifest'
+sudo ufw deny 1539/tcp comment 'Oracle listener'
+sudo ufw deny 5500/tcp comment 'Oracle EM Express'
 ```
 
-Keep Oracle off the LAN. In Docker, port 1521 is published on `127.0.0.1` only (see `docker-compose.yml`), so only the host reaches the database. On a VM, bind the listener to `127.0.0.1` (or block 1539/1521 at the firewall): the lab deliberately ships a well-known SYS password, so a database reachable from the LAN would hand every flag to any player and bypass the challenges. Only the Apache portal (port 80 on a VM, 8080 on Docker) is meant to be reachable from the LAN.
+Keep Oracle off the LAN. In Docker, port 1521 is published on `127.0.0.1` only (see `docker-compose.yml`), so only the host reaches the database. On a VM, bind the listener to `127.0.0.1` (or block 1539/1521 at the firewall): the lab deliberately ships a well-known SYS password, so a database reachable from the LAN would hand every flag to any player and bypass the challenges. Only the Apache portal (port 80 on a VM, 8080 on Docker) and the partner manifest (port 8081) are meant to be reachable from the LAN.

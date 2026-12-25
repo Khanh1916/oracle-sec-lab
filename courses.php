@@ -8,6 +8,8 @@ $role     = $_SESSION['role'];
 $msg      = '';
 $msgType  = 'info';
 
+const MAX_SEMESTER_CREDITS = 24;
+
 // Get student info if role is student
 $student = null;
 if ($role === 'student') {
@@ -32,8 +34,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $student) {
             $msg     = t('co.msg_already');
             $msgType = 'warning';
         } else {
-            // Get course semester
-            $cstmt = oci_parse($conn, "SELECT semester, course_code FROM COURSES WHERE course_id = :cid");
+            // Get the course, and the credits already registered for its semester
+            $cstmt = oci_parse($conn, "SELECT semester, course_code, credits FROM COURSES WHERE course_id = :cid");
             oci_bind_by_name($cstmt, ':cid', $courseId);
             oci_execute($cstmt);
             $cRow = oci_fetch_assoc($cstmt);
@@ -41,6 +43,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $student) {
             if ($cRow) {
                 $sem = $cRow['SEMESTER'] ?? '2024-S1';
                 $code = $cRow['COURSE_CODE'];
+                $sum = oci_parse($conn, "SELECT NVL(SUM(c.credits), 0) AS total
+                                         FROM ENROLLMENTS e
+                                         JOIN COURSES c ON e.course_id = c.course_id
+                                         WHERE e.student_id = :sid AND e.semester = :sem");
+                oci_bind_by_name($sum, ':sid', $sid);
+                oci_bind_by_name($sum, ':sem', $sem);
+                oci_execute($sum);
+                $newTotal = (int)oci_fetch_assoc($sum)['TOTAL'] + (int)$cRow['CREDITS'];
+            }
+
+            if ($cRow && $newTotal > MAX_SEMESTER_CREDITS) {
+                $msg     = tf('co.msg_limit_fmt', $code, $newTotal, MAX_SEMESTER_CREDITS);
+                $msgType = 'warning';
+            } elseif ($cRow) {
                 $transcriptRef = sprintf('TXN-%03d-%s-C%d', $sid, date('Y'), $courseId);
 
                 $ins = oci_parse($conn, "INSERT INTO ENROLLMENTS (student_id, course_id, score, semester, transcript_ref, internal_note)
@@ -56,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $student) {
                     logAction($userId, 'COURSE_ENROLL', "Enrolled in $code (ID: $courseId)");
                 } else {
                     $e = oci_error($ins);
-                    $msg     = tf('co.msg_fail_fmt', htmlspecialchars($e['message']));
+                    $msg     = tf('co.msg_fail_fmt', $e['message']);
                     $msgType = 'danger';
                 }
             }

@@ -23,8 +23,8 @@ $msg = '';
 $msgType = 'info';
 
 // Fetch current credits
-$stmt = oci_parse($conn, "SELECT credits FROM STUDENTS WHERE user_id = :uid");
-oci_bind_by_name($stmt, ':uid', $userId);
+$stmt = oci_parse($conn, "SELECT credits FROM STUDENTS WHERE user_id = :b_uid");
+oci_bind_by_name($stmt, ':b_uid', $userId);
 oci_execute($stmt);
 $row = oci_fetch_assoc($stmt);
 $credits = $row['CREDITS'] ?? 0;
@@ -43,9 +43,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buy'])) {
         $msgType = 'danger';
     } else {
         $newCredits = $credits - $cost;
-        $upd = oci_parse($conn, "UPDATE STUDENTS SET credits = :c WHERE user_id = :uid");
+        $upd = oci_parse($conn, "UPDATE STUDENTS SET credits = :c WHERE user_id = :b_uid");
         oci_bind_by_name($upd, ':c', $newCredits);
-        oci_bind_by_name($upd, ':uid', $userId);
+        oci_bind_by_name($upd, ':b_uid', $userId);
         if (oci_execute($upd)) {
             $credits = $newCredits;
             $msg = "Purchase successful! Total cost: $cost credits.";

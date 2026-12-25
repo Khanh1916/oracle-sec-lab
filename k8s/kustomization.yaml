@@ -8,5 +8,6 @@ resources:
   - secret.yaml
   - oracle-service.yaml
   - oracle-statefulset.yaml
+  - networkpolicy.yaml
   - web-service.yaml
   - web-deployment.yaml

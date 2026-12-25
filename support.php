@@ -13,6 +13,7 @@ include __DIR__ . '/inc_head.php';
 <div class="container">
     <h2><i class="ri-customer-service-2-line"></i> <?= t('sup.title') ?></h2>
     <p class="text-muted"><?= t('sup.subtitle') ?></p>
+    <p class="text-muted" style="font-size:0.8rem;"><i class="ri-information-line"></i> <?= t('sup.note') ?></p>
 
     <div class="info-card" id="helpdesk">
         <h3><i class="ri-customer-service-line"></i> <?= t('sup.hd_title') ?></h3>
@@ -33,8 +34,6 @@ include __DIR__ . '/inc_head.php';
             <tr><th><?= t('sup.phone_label') ?></th><td>(024) 7300 5588</td></tr>
         </table>
     </div>
-
-    <p class="text-muted" style="font-size:0.8rem;"><i class="ri-information-line"></i> <?= t('sup.note') ?></p>
 </div>
 <?php include __DIR__ . '/inc_footer.php'; ?>
 </body>

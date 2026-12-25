@@ -49,10 +49,10 @@ Có hai vai trò, và chúng bắt đầu ở hai nơi khác nhau:
   dùng URL.
 * **Người tổ chức / giảng viên — bạn triển khai lab và chỉ phát URL cho người chơi.**
   Làm theo [Bắt đầu nhanh & Cài đặt](#bắt-đầu-nhanh--cài-đặt) để dựng một instance.
-  Chạy với `RANDOMIZE_FLAGS=1` để mỗi instance có flag khác nhau; với sự kiện nhiều
-  đội, cấp cho mỗi đội một bản cô lập (mỗi đội một Docker host, hoặc mỗi đội một
-  namespace Kubernetes). Flag đầy đủ và lời giải từng bước nằm trong
-  [`docs/ANSWER_KEY.md`](docs/ANSWER_KEY.md) — giữ riêng cho bạn.
+  Trên Docker hoặc Kubernetes, đặt `RANDOMIZE_FLAGS=1` để mỗi instance có flag khác
+  nhau; với sự kiện nhiều đội, cấp cho mỗi đội một bản cô lập (mỗi đội một Docker
+  host, hoặc mỗi đội một namespace Kubernetes). Flag đầy đủ và lời giải từng bước nằm
+  trong [`docs/ANSWER_KEY.md`](docs/ANSWER_KEY.md) — giữ riêng cho bạn.
 
 ---
 
@@ -119,7 +119,7 @@ Một cổng thông tin học vụ sát thực tế với bốn lỗ hổng ch�
 4. **Thử thách 4 – PL/SQL Injection của Oracle (`EXECUTE IMMEDIATE`):**
    * `course_lookup.php` truyền mã môn học qua **biến ràng buộc** (bind), nhưng stored function `FN_COURSE_LOOKUP` lại dựng truy vấn bằng phép nối chuỗi bên trong `EXECUTE IMMEDIATE` — nên injection xảy ra trong PL/SQL chứ không phải ở tầng PHP. Tham số hóa ở ranh giới ứng dụng **không** cứu được một stored program có lỗ hổng.
    * Hàm trả về một giá trị duy nhất qua `... INTO`, nên một `UNION SELECT` ngây thơ vào bảng `PLSQL_VAULT` (có mồi nhử) sẽ gây `TOO_MANY_ROWS`; kẻ tấn công phải trả về đúng một hàng.
-   * Flag 4 nằm trong `PLSQL_VAULT` (`label='CHALLENGE_4'`), thuộc một schema riêng (`DBS401_VAULT`). User của ứng dụng chỉ có quyền gọi hàm, nên injection ở Thử thách 1 không đọc được bảng này.
+   * Flag 4 nằm trong `PLSQL_VAULT` (`label='CHALLENGE_4'`), thuộc một schema riêng (`DBS401_VAULT`). User của ứng dụng không có quyền đọc bảng này, nên chỉ dùng injection ở Thử thách 1 thì không lấy được flag: phải đi qua hàm có lỗ hổng.
 
 ---
 
@@ -164,7 +164,7 @@ Kubernetes **không** nhằm làm lab nhẹ hơn — trên một máy, hãy dùn
 # Triển khai một bản (image web tự động kéo từ GHCR)
 kubectl create namespace oracle-sec-lab
 kubectl apply -k k8s/ -n oracle-sec-lab
-kubectl port-forward -n oracle-sec-lab svc/web 8080:80
+kubectl port-forward -n oracle-sec-lab svc/web 8080:80 8081:8081
 ```
 Hướng dẫn đầy đủ cho mô hình nhiều đội, Ingress và hạn mức tài nguyên: [k8s/README.md](k8s/README.md).
 
@@ -192,13 +192,13 @@ python3 tools/exploit_flag3_local.py --target-host 127.0.0.1 --target-port 80
 python3 tools/decode_helper.py --assemble
 ```
 
-Kho mã còn có các bài kiểm thử đầu-cuối tự dựng toàn bộ stack: [tests/e2e_challenges.py](tests/e2e_challenges.py) khai thác cả bốn thử thách, còn [tests/e2e_docs.py](tests/e2e_docs.py) chạy đúng các payload in trong tài liệu. CI chạy tự động để bảo đảm thử thách luôn giải được và tài liệu không lệch khỏi ứng dụng.
+Kho mã còn có các bài kiểm thử đầu-cuối tự dựng toàn bộ stack: [tests/e2e_challenges.py](tests/e2e_challenges.py) khai thác cả bốn thử thách, [tests/e2e_portal.py](tests/e2e_portal.py) kiểm tra các trang thông thường của portal, còn [tests/e2e_docs.py](tests/e2e_docs.py) chạy đúng các payload in trong tài liệu. CI chạy tự động để bảo đảm thử thách luôn giải được và tài liệu không lệch khỏi ứng dụng.
 
 ---
 
 ## Phiên bản an toàn & khắc phục
 
-Mỗi điểm vào có lỗ hổng đều có một bản cài đặt đã được gia cố tương ứng trong `secure_versions/`:
+Mỗi điểm vào có lỗ hổng đều có một bản cài đặt đã được gia cố tương ứng trong `secure_versions/`. Apache chặn thư mục này, nên hãy đọc trực tiếp mã nguồn:
 
 | Điểm vào có lỗ hổng | Bản an toàn | Cơ chế phòng thủ áp dụng |
 |:---|:---|:---|
@@ -206,7 +206,7 @@ Mỗi điểm vào có lỗ hổng đều có một bản cài đặt đã đư�
 | `store.php` | `secure_versions/store_secure.php` | Kiểm tra số nguyên dương phía máy chủ, từ chối số lượng bằng 0 hoặc âm (`$qty > 0`). |
 | `partner_config.php` | `secure_versions/partner_config_secure.php` | Phân quyền theo vai trò (`$_SESSION['role'] === 'admin'`), danh sách trắng tên miền. |
 | `admin.php` | `secure_versions/admin_update_secure.php` | Danh sách trắng URL cập nhật, từ chối manifest bên thứ ba không tin cậy. |
-| `course_lookup.php` | `secure_versions/course_lookup_secure.php` | Sửa stored function: dùng SQL tĩnh (không nối chuỗi) hoặc `EXECUTE IMMEDIATE ... USING` có ràng buộc, quyền invoker. |
+| `course_lookup.php` | `secure_versions/course_lookup_secure.php` + `course_lookup_secure.sql` | Sửa stored function: dùng SQL tĩnh (không nối chuỗi) hoặc `EXECUTE IMMEDIATE ... USING` có ràng buộc, quyền invoker. |
 
 ---
 
