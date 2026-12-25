@@ -62,7 +62,7 @@ ghcr.io/khanh1916/oracle-sec-lab-web:latest
 
 `web-deployment.yaml` already points at it, so the cluster pulls it directly —
 **no build step needed**. Pin a specific build with an immutable tag instead of
-`latest` (e.g. `:1.2.2` or a `:sha-<short>` tag from the package page) when you want
+`latest` (e.g. `:1.2.3` or a `:sha-<short>` tag from the package page) when you want
 every team on the exact same image.
 
 **Optional — use a local build** (e.g. after editing PHP source, or offline).
