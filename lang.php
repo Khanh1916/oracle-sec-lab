@@ -35,8 +35,6 @@ $GLOBALS['I18N'] = [
         'ctl.primary'       => 'Primary',
         'ctl.language'      => 'Language',
         'ctl.theme'         => 'Theme',
-        'ctl.light'         => 'Light mode',
-        'ctl.dark'          => 'Dark mode',
         'ctl.fullscreen'    => 'Fullscreen',
         'ctl.menu'          => 'Menu',
         // Sidebar section groups
@@ -565,8 +563,6 @@ $GLOBALS['I18N'] = [
         'ctl.primary'       => 'Chính',
         'ctl.language'      => 'Ngôn ngữ',
         'ctl.theme'         => 'Giao diện',
-        'ctl.light'         => 'Chế độ sáng',
-        'ctl.dark'          => 'Chế độ tối',
         'ctl.fullscreen'    => 'Toàn màn hình',
         'ctl.menu'          => 'Menu',
         // Sidebar section groups
